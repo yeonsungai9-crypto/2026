@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game Arcade</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: "Pretendard", "Noto Sans KR", Arial, sans-serif;
+      color: #f8fafc;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(59,130,246,.22), transparent 30%),
+        radial-gradient(circle at 85% 15%, rgba(168,85,247,.18), transparent 28%),
+        linear-gradient(135deg, #07111f 0%, #0f172a 48%, #111827 100%);
+      padding: 48px 20px;
+    }
+
+    .wrap {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 8px 14px;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 999px;
+      background: rgba(255,255,255,.06);
+      color: #93c5fd;
+      font-size: 13px;
+      letter-spacing: .08em;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: clamp(34px, 6vw, 64px);
+      line-height: 1;
+      margin-bottom: 14px;
+      background: linear-gradient(90deg, #fff, #93c5fd, #c4b5fd);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .subtitle {
+      color: #94a3b8;
+      font-size: 16px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(285px, 1fr));
+      gap: 18px;
+    }
+
+    .game {
+      position: relative;
+      display: block;
+      min-height: 190px;
+      padding: 24px;
+      border-radius: 22px;
+      text-decoration: none;
+      color: inherit;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.10);
+      background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.035));
+      box-shadow: 0 16px 45px rgba(0,0,0,.22);
+      backdrop-filter: blur(8px);
+      transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+    }
+
+    .game:hover {
+      transform: translateY(-7px);
+      border-color: rgba(96,165,250,.55);
+      box-shadow: 0 22px 55px rgba(0,0,0,.34);
+    }
+
+    .game::after {
+      content: "";
+      position: absolute;
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      right: -40px;
+      bottom: -55px;
+      background: rgba(96,165,250,.16);
+      filter: blur(2px);
+    }
+
+    .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
+      margin-bottom: 20px;
+      border-radius: 13px;
+      font-weight: 800;
+      background: rgba(59,130,246,.16);
+      color: #93c5fd;
+      border: 1px solid rgba(147,197,253,.2);
+    }
+
+    .game h2 {
+      position: relative;
+      z-index: 1;
+      font-size: 21px;
+      margin-bottom: 9px;
+    }
+
+    .game p {
+      position: relative;
+      z-index: 1;
+      color: #94a3b8;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .play {
+      position: absolute;
+      right: 20px;
+      top: 20px;
+      font-size: 12px;
+      color: #cbd5e1;
+      opacity: .75;
+    }
+
+    footer {
+      margin-top: 32px;
+      text-align: center;
+      color: #64748b;
+      font-size: 13px;
+    }
+
+    @media (max-width: 520px) {
+      body { padding-top: 32px; }
+      .game { min-height: 165px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="badge">7 GAME COLLECTION</div>
+      <h1>GAME ARCADE</h1>
+      <p class="subtitle">원하는 게임을 선택하면 바로 실행됩니다.</p>
+    </header>
+
+    <section class="grid">
+      <a class="game" href="01 dice_board_game.html">
+        <span class="play">PLAY →</span>
+        <div class="num">01</div>
+        <h2>Dice Board Game</h2>
+        <p>주사위를 굴리며 진행하는 보드게임</p>
+      </a>
+
+      <a class="game" href="02 totoro_multiplayer_dice_board_game.html">
+        <span class="play">PLAY →</span>
+        <div class="num">02</div>
+        <h2>Totoro Multiplayer Dice</h2>
+        <p>토토로 테마의 멀티플레이 주사위 보드게임</p>
+      </a>
+
+      <a class="game" href="03 totoro_acorn_roulette_win_lose.html">
+        <span class="play">PLAY →</span>
+        <div class="num">03</div>
+        <h2>Totoro Acorn Roulette</h2>
+        <p>도토리 룰렛으로 승패를 가르는 미니게임</p>
+      </a>
+
+      <a class="game" href="04 totoro_slot_machine_win_lose 2번째 버전.html">
+        <span class="play">PLAY →</span>
+        <div class="num">04</div>
+        <h2>Totoro Slot Machine V2</h2>
+        <p>슬롯머신 방식의 토토로 승부 게임</p>
+      </a>
+
+      <a class="game" href="05 totoro_multiplayer_yuthori_game.html">
+        <span class="play">PLAY →</span>
+        <div class="num">05</div>
+        <h2>Totoro Multiplayer Yutnori</h2>
+        <p>두 명 이상 함께 즐기는 토토로 윷놀이</p>
+      </a>
+
+      <a class="game" href="06 yasuo_vs_ahri_4d_cinematic.html">
+        <span class="play">PLAY →</span>
+        <div class="num">06</div>
+        <h2>Yasuo vs Ahri Cinematic</h2>
+        <p>야스오와 아리의 시네마틱 전투 게임</p>
+      </a>
+
+      <a class="game" href="07 yasuo_vs_ahri_2player_numpad_keys.html">
+        <span class="play">PLAY →</span>
+        <div class="num">07</div>
+        <h2>Yasuo vs Ahri 2 Player</h2>
+        <p>키보드와 넘버패드로 즐기는 2인 대전</p>
+      </a>
+    </section>
+
+    <footer>
+      같은 폴더에 index.html과 7개의 게임 HTML 파일을 넣어 사용하세요.
+    </footer>
+  </main>
+</body>
+</html>
