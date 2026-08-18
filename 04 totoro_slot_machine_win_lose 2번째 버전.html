@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>토토로 숲속 슬롯머신</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100vh;display:flex;justify-content:center;align-items:center;
+  font-family:Arial,"Noto Sans KR",sans-serif;
+  background:linear-gradient(#9ed8b2 0 34%,#73ad79 34% 58%,#365b3e 58% 100%);
+  color:#294635
+}
+.game{
+  width:min(900px,94%);background:rgba(255,250,226,.97);border:6px solid #587b55;
+  border-radius:34px;padding:28px;text-align:center;box-shadow:0 22px 60px rgba(0,0,0,.28)
+}
+h1{margin:0 0 8px;color:#3e6545;font-size:clamp(30px,5vw,52px)}
+.sub{color:#6f8269;font-weight:bold;margin-bottom:16px}
+.notice{background:#eef4dc;border:2px solid #bacb9d;border-radius:15px;padding:9px 12px;font-size:14px;margin-bottom:18px}
+.status{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.box{min-width:160px;background:#e6efd0;border:3px solid #b3c994;border-radius:18px;padding:10px 18px;font-weight:bold}
+.box span{display:block;font-size:30px;margin-top:4px}
+.machine{
+  background:#5c735f;border:8px solid #3f5744;border-radius:30px;padding:28px 22px;
+  box-shadow:inset 0 0 0 6px rgba(255,255,255,.1),0 14px 30px rgba(0,0,0,.2)
+}
+.reels{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:620px;margin:auto}
+.reel{
+  height:180px;background:#fff8df;border:8px solid #d3bf85;border-radius:22px;
+  display:grid;place-items:center;font-size:92px;box-shadow:inset 0 8px 20px rgba(0,0,0,.12);overflow:hidden
+}
+.spinning{animation:shake .12s linear infinite}
+@keyframes shake{0%{transform:translateY(-5px)}50%{transform:translateY(5px)}100%{transform:translateY(-5px)}}
+.message{min-height:60px;margin:18px 0 8px;font-size:22px;font-weight:900;color:#46614a}
+.controls{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+button{border:0;border-radius:20px;padding:14px 22px;font-size:18px;font-weight:bold;cursor:pointer;transition:.2s}
+.spin-btn{background:#5c8d63;color:white;box-shadow:0 6px 0 #3b6842}
+.bet-btn{background:#e6efd0;color:#3e5e44;box-shadow:0 5px 0 #b3c994}
+.bet-btn.active{background:#f0c96d;box-shadow:0 5px 0 #c79535}
+.reset-btn{background:#d2a651;color:white;box-shadow:0 6px 0 #a8792f}
+button:hover{transform:translateY(-3px)}
+button:active{transform:translateY(2px)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.paytable{margin-top:20px;background:#f4efdc;border-radius:18px;padding:14px;font-size:15px;line-height:1.8}
+.history{margin-top:14px;background:#f8f3e2;border-radius:16px;padding:10px;font-size:14px;color:#657164}
+.win{animation:winFlash .7s ease 2}
+@keyframes winFlash{0%,100%{box-shadow:0 22px 60px rgba(0,0,0,.28)}50%{box-shadow:0 0 80px rgba(255,216,93,.95)}}
+@media(max-width:650px){
+  .game{padding:18px 10px}.machine{padding:18px 10px}.reels{gap:8px}
+  .reel{height:120px;font-size:62px;border-width:5px}
+}
+</style>
+</head>
+<body>
+<div class="game" id="game">
+  <h1>🌳 토토로 숲속 슬롯머신 🎰</h1>
+  <div class="sub">그림 3개를 똑같이 맞춰 도토리를 획득하세요!</div>
+  <div class="notice">※ 실제 돈이 아닌 게임용 가상 도토리만 사용합니다.</div>
+
+  <div class="status">
+    <div class="box">보유 도토리<span id="balance">100 🌰</span></div>
+    <div class="box">현재 베팅<span id="betDisplay">10 🌰</span></div>
+  </div>
+
+  <div class="machine">
+    <div class="reels">
+      <div class="reel" id="r1">🌰</div>
+      <div class="reel" id="r2">🍃</div>
+      <div class="reel" id="r3">🍄</div>
+    </div>
+  </div>
+
+  <div class="message" id="message">베팅을 정하고 슬롯을 돌려보세요!</div>
+
+  <div class="controls">
+    <button class="bet-btn" data-bet="5">5 🌰</button>
+    <button class="bet-btn active" data-bet="10">10 🌰</button>
+    <button class="bet-btn" data-bet="20">20 🌰</button>
+    <button class="bet-btn" data-bet="50">50 🌰</button>
+    <button class="spin-btn" id="spinBtn">🎰 슬롯 돌리기</button>
+    <button class="reset-btn" id="resetBtn">🔄 초기화</button>
+  </div>
+
+  <div class="paytable">
+    <b>당첨표</b><br>
+    🌰🌰🌰 = 베팅의 5배 지급<br>
+    🍄🍄🍄 = 베팅의 4배 지급<br>
+    🍃🍃🍃 = 베팅의 3배 지급<br>
+    ☂️☂️☂️ = 베팅의 6배 지급<br>
+    🚌🚌🚌 = 베팅의 10배 지급<br>
+    서로 다른 그림 = 베팅한 도토리만큼 잃음
+  </div>
+
+  <div class="history" id="history">최근 결과: 아직 없음</div>
+</div>
+
+<script>
+const symbols=[
+  {icon:"🌰",multi:5},
+  {icon:"🍄",multi:4},
+  {icon:"🍃",multi:3},
+  {icon:"☂️",multi:6},
+  {icon:"🚌",multi:10}
+];
+
+let balance=100;
+let bet=10;
+let spinning=false;
+let recent=[];
+
+const reels=[
+  document.getElementById("r1"),
+  document.getElementById("r2"),
+  document.getElementById("r3")
+];
+
+const balanceText=document.getElementById("balance");
+const betDisplay=document.getElementById("betDisplay");
+const message=document.getElementById("message");
+const spinBtn=document.getElementById("spinBtn");
+const resetBtn=document.getElementById("resetBtn");
+const betButtons=document.querySelectorAll(".bet-btn");
+const game=document.getElementById("game");
+const history=document.getElementById("history");
+
+function updateUI(){
+  balanceText.textContent=balance+" 🌰";
+  betDisplay.textContent=bet+" 🌰";
+}
+
+function randomSymbol(){
+  return symbols[Math.floor(Math.random()*symbols.length)];
+}
+
+betButtons.forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    if(spinning)return;
+    bet=Number(btn.dataset.bet);
+    betButtons.forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    updateUI();
+  });
+});
+
+spinBtn.addEventListener("click",()=>{
+  if(spinning)return;
+
+  if(balance<bet){
+    message.textContent="🌰 도토리가 부족해요! 더 낮은 베팅을 선택하세요.";
+    return;
+  }
+
+  spinning=true;
+
+  // 돌릴 때 먼저 베팅 도토리 차감
+  balance-=bet;
+  updateUI();
+
+  spinBtn.disabled=true;
+  betButtons.forEach(b=>b.disabled=true);
+  message.textContent=`🎰 ${bet}개의 도토리를 걸고 슬롯을 돌립니다...`;
+
+  reels.forEach(r=>r.classList.add("spinning"));
+
+  const timers=reels.map(reel=>setInterval(()=>{
+    reel.textContent=randomSymbol().icon;
+  },80));
+
+  const final=[randomSymbol(),randomSymbol(),randomSymbol()];
+
+  setTimeout(()=>{
+    clearInterval(timers[0]);
+    reels[0].classList.remove("spinning");
+    reels[0].textContent=final[0].icon;
+  },1100);
+
+  setTimeout(()=>{
+    clearInterval(timers[1]);
+    reels[1].classList.remove("spinning");
+    reels[1].textContent=final[1].icon;
+  },1500);
+
+  setTimeout(()=>{
+    clearInterval(timers[2]);
+    reels[2].classList.remove("spinning");
+    reels[2].textContent=final[2].icon;
+
+    checkResult(final);
+
+    spinning=false;
+    betButtons.forEach(b=>b.disabled=false);
+
+    if(balance>0){
+      spinBtn.disabled=false;
+    }
+  },1900);
+});
+
+function checkResult(final){
+  const same=
+    final[0].icon===final[1].icon &&
+    final[1].icon===final[2].icon;
+
+  if(same){
+    const reward=bet*final[0].multi;
+    balance+=reward;
+
+    const net=reward-bet;
+    message.textContent=`🎉 ${final[0].icon}${final[1].icon}${final[2].icon} 당첨! ${reward} 🌰 지급! 순이익 +${net} 🌰`;
+
+    recent.unshift(`당첨 ${final[0].icon} +${net} 🌰`);
+    game.classList.remove("win");
+    void game.offsetWidth;
+    game.classList.add("win");
+  }else{
+    message.textContent=`🍂 실패! 베팅한 ${bet}개의 도토리를 잃었어요.`;
+    recent.unshift(`실패 -${bet} 🌰`);
+  }
+
+  recent=recent.slice(0,5);
+  history.textContent="최근 결과: "+recent.join(" · ");
+
+  updateUI();
+
+  if(balance<=0){
+    message.textContent="🌰 도토리를 모두 잃었어요! 초기화 버튼으로 다시 시작하세요.";
+    spinBtn.disabled=true;
+  }
+}
+
+resetBtn.addEventListener("click",()=>{
+  if(spinning)return;
+
+  balance=100;
+  bet=10;
+  recent=[];
+
+  reels[0].textContent="🌰";
+  reels[1].textContent="🍃";
+  reels[2].textContent="🍄";
+
+  message.textContent="베팅을 정하고 슬롯을 돌려보세요!";
+  history.textContent="최근 결과: 아직 없음";
+
+  betButtons.forEach(b=>{
+    b.disabled=false;
+    b.classList.toggle("active",b.dataset.bet==="10");
+  });
+
+  spinBtn.disabled=false;
+  updateUI();
+});
+
+updateUI();
+</script>
+</body>
+</html>

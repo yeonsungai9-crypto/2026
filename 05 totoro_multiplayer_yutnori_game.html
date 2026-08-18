@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>토토로 숲속 멀티 윷놀이</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  min-height:100vh;
+  font-family:Arial,"Noto Sans KR",sans-serif;
+  background:linear-gradient(#9ed8b2 0 35%,#73ad79 35% 58%,#365b3e 58% 100%);
+  color:#294635;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+.game{
+  width:min(1200px,96%);
+  margin:20px auto;
+  background:rgba(255,250,226,.97);
+  border:6px solid #587b55;
+  border-radius:34px;
+  padding:24px;
+  box-shadow:0 22px 60px rgba(0,0,0,.28);
+  text-align:center;
+}
+h1{margin:0 0 8px;font-size:clamp(30px,5vw,52px);color:#3e6545}
+.sub{color:#6f8269;font-weight:bold;margin-bottom:14px}
+.setup{
+  display:flex;justify-content:center;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px
+}
+select,button{
+  border:0;border-radius:18px;padding:12px 18px;font-size:16px;font-weight:bold
+}
+select{background:#edf4db;border:2px solid #afc690;color:#3d5b42}
+button{
+  cursor:pointer;background:#5c8d63;color:#fff;box-shadow:0 5px 0 #3b6842;transition:.2s
+}
+button:hover{transform:translateY(-2px)}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #3b6842}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.players{
+  display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:12px
+}
+.player-card{
+  min-width:160px;padding:10px 14px;border-radius:16px;background:#edf1df;
+  border:3px solid #c2cfaa;transition:.2s
+}
+.player-card.active{transform:translateY(-4px) scale(1.03);box-shadow:0 8px 18px rgba(0,0,0,.12)}
+.player-card b{display:block;font-size:18px;margin-bottom:4px}
+.turn{font-size:22px;font-weight:900;color:#446449;margin:10px 0 14px}
+.main{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 300px;
+  gap:18px;
+  align-items:start;
+}
+.board{
+  display:grid;
+  grid-template-columns:repeat(8,1fr);
+  gap:6px;
+  background:#b7d4aa;
+  padding:10px;
+  border-radius:26px;
+  box-shadow:inset 0 0 0 4px rgba(70,105,65,.25);
+}
+.cell{
+  position:relative;
+  aspect-ratio:1/1;
+  min-height:76px;
+  border-radius:14px;
+  background:#fff9dd;
+  border:3px solid #c8c39d;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:23px;
+  overflow:visible;
+}
+.cell:nth-child(odd){background:#f5edc7}
+.cell.start{background:#cde8b8;border-color:#83ad68}
+.cell.goal{background:#ffe28c;border-color:#c7982c}
+.cell.acorn{background:#e6f7cc;border-color:#8fbd71}
+.cell.soot{background:#dfdcda;border-color:#8b8581}
+.cell.bus{background:#ffe5aa;border-color:#d3a04a}
+.cell.rain{background:#dbefff;border-color:#7aaec8}
+.cell.extra{background:#f4d8ff;border-color:#b68ac8}
+.num{
+  position:absolute;
+  top:4px;left:6px;
+  font-size:11px;font-weight:bold;color:#74806c
+}
+.pawns{
+  position:absolute;left:3px;right:3px;bottom:3px;
+  display:flex;gap:2px;justify-content:flex-end;flex-wrap:wrap
+}
+.pawn{
+  width:26px;height:31px;border-radius:48% 48% 42% 42%/56% 56% 44% 44%;
+  border:2px solid #fff;box-shadow:0 3px 5px rgba(0,0,0,.22);position:relative
+}
+.pawn:before,.pawn:after{
+  content:"";position:absolute;width:7px;height:11px;top:-6px;background:inherit;
+  border-radius:80% 20% 70% 20%;z-index:-1
+}
+.pawn:before{left:3px;transform:rotate(-15deg)}
+.pawn:after{right:3px;transform:scaleX(-1) rotate(-15deg)}
+.p1{background:#747b77}.p2{background:#7ea5a0}.p3{background:#c0926d}.p4{background:#9880aa}
+.side{
+  background:#f1ecd8;
+  border:3px solid #d0c7a6;
+  border-radius:22px;
+  padding:16px;
+}
+.yutbox{
+  background:#fff9e8;
+  border:4px solid #c9b889;
+  border-radius:20px;
+  padding:14px;
+  margin-bottom:12px
+}
+.yuts{
+  display:flex;justify-content:center;gap:8px;margin:8px 0 14px
+}
+.yut{
+  width:34px;height:110px;
+  border-radius:20px;
+  background:linear-gradient(90deg,#d5a968,#efd09d);
+  border:3px solid #987348;
+  box-shadow:inset 0 0 0 3px rgba(255,255,255,.2),0 4px 8px rgba(0,0,0,.15)
+}
+.yut.back{
+  background:linear-gradient(90deg,#7b5a3f,#9b7654);
+}
+.throwing .yut{animation:throwYut .6s ease-in-out}
+.throwing .yut:nth-child(2){animation-delay:.05s}
+.throwing .yut:nth-child(3){animation-delay:.1s}
+.throwing .yut:nth-child(4){animation-delay:.15s}
+@keyframes throwYut{
+  0%{transform:translateY(0) rotate(0)}
+  35%{transform:translateY(-42px) rotate(130deg)}
+  70%{transform:translateY(-12px) rotate(240deg)}
+  100%{transform:translateY(0) rotate(360deg)}
+}
+.result{
+  min-height:54px;
+  font-size:23px;
+  font-weight:900;
+  color:#46614a;
+}
+.throw-btn{width:100%;font-size:18px;padding:14px;margin-top:8px}
+.reset{width:100%;margin-top:10px;background:#d2a651;box-shadow:0 5px 0 #a8792f}
+.legend{
+  margin-top:14px;
+  background:#fff7df;
+  border-radius:16px;
+  padding:10px;
+  line-height:1.7;
+  font-size:14px;
+}
+.history{
+  margin-top:12px;
+  background:#f8f3e2;
+  border-radius:14px;
+  padding:10px;
+  min-height:70px;
+  font-size:13px;
+  color:#657164
+}
+.winflash{animation:winflash 1s ease 2}
+@keyframes winflash{
+  0%,100%{box-shadow:0 22px 60px rgba(0,0,0,.28)}
+  50%{box-shadow:0 0 80px rgba(255,216,93,.95)}
+}
+@media(max-width:900px){
+  .main{grid-template-columns:1fr}
+}
+@media(max-width:650px){
+  .game{padding:16px 8px}
+  .board{gap:4px;padding:7px}
+  .cell{min-height:48px;border-width:2px;border-radius:9px;font-size:17px}
+  .pawn{width:18px;height:22px}
+}
+</style>
+</head>
+<body>
+<div class="game" id="game">
+  <h1>🌳 토토로 숲속 멀티 윷놀이 🪵</h1>
+  <div class="sub">윷을 던져 숲길을 달리고, 먼저 48번 칸에 도착하세요!</div>
+
+  <div class="setup">
+    <label><b>플레이 인원</b></label>
+    <select id="playerCount">
+      <option value="2">2명</option>
+      <option value="3">3명</option>
+      <option value="4">4명</option>
+    </select>
+    <button id="startBtn">게임 시작</button>
+  </div>
+
+  <div class="players" id="players"></div>
+  <div class="turn" id="turnText">게임 시작 버튼을 눌러주세요!</div>
+
+  <div class="main">
+    <div class="board" id="board"></div>
+
+    <div class="side">
+      <div class="yutbox" id="yutbox">
+        <h2 style="margin:0 0 4px">윷 던지기</h2>
+        <div class="yuts">
+          <div class="yut"></div>
+          <div class="yut"></div>
+          <div class="yut"></div>
+          <div class="yut"></div>
+        </div>
+        <div class="result" id="result">게임을 시작하세요!</div>
+        <button class="throw-btn" id="throwBtn" disabled>🪵 윷 던지기</button>
+      </div>
+
+      <button class="reset" id="resetBtn">🔄 처음부터</button>
+
+      <div class="legend">
+        <b>윷 결과</b><br>
+        도 = 1칸 · 개 = 2칸 · 걸 = 3칸 · 윷 = 4칸 · 모 = 5칸<br><br>
+        🌰 도토리 = +2칸<br>
+        ⚫ 먼지요정 = -2칸<br>
+        🚌 고양이버스 = +4칸<br>
+        ☔ 비 = 다음 턴 쉬기<br>
+        ✨ 숲의 축복 = 한 번 더 던지기<br>
+        윷/모도 한 번 더!
+      </div>
+
+      <div class="history" id="history">최근 기록: 아직 없음</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const totalCells=48;
+const board=document.getElementById("board");
+const playersBox=document.getElementById("players");
+const playerCountSelect=document.getElementById("playerCount");
+const startBtn=document.getElementById("startBtn");
+const throwBtn=document.getElementById("throwBtn");
+const resetBtn=document.getElementById("resetBtn");
+const turnText=document.getElementById("turnText");
+const result=document.getElementById("result");
+const history=document.getElementById("history");
+const yutbox=document.getElementById("yutbox");
+const game=document.getElementById("game");
+
+let players=[];
+let currentPlayer=0;
+let started=false;
+let gameOver=false;
+let recent=[];
+
+const colors=["#747b77","#7ea5a0","#c0926d","#9880aa"];
+const names=["플레이어 1","플레이어 2","플레이어 3","플레이어 4"];
+
+const events={
+  5:{type:"acorn",move:2,text:"🌰 도토리 발견! 앞으로 2칸!"},
+  8:{type:"soot",move:-2,text:"⚫ 먼지요정 장난! 뒤로 2칸!"},
+  11:{type:"extra",move:0,text:"✨ 숲의 축복! 한 번 더 던지기!"},
+  14:{type:"bus",move:4,text:"🚌 고양이버스 탑승! 앞으로 4칸!"},
+  17:{type:"rain",move:0,text:"☔ 비가 와요! 다음 턴 쉬기!"},
+  20:{type:"acorn",move:2,text:"🌰 도토리 보너스! 앞으로 2칸!"},
+  23:{type:"soot",move:-2,text:"⚫ 먼지요정에게 잡혔어요! 뒤로 2칸!"},
+  26:{type:"bus",move:4,text:"🚌 고양이버스 급행! 앞으로 4칸!"},
+  29:{type:"extra",move:0,text:"✨ 큰 나무의 힘! 한 번 더!"},
+  32:{type:"rain",move:0,text:"☔ 소나기! 다음 턴 쉬기!"},
+  35:{type:"acorn",move:2,text:"🌰 도토리 길! 앞으로 2칸!"},
+  38:{type:"soot",move:-2,text:"⚫ 먼지요정 떼 등장! 뒤로 2칸!"},
+  41:{type:"bus",move:4,text:"🚌 마지막 고양이버스! 앞으로 4칸!"},
+  44:{type:"extra",move:0,text:"✨ 숲정령 응원! 한 번 더 던지기!"}
+};
+
+function buildBoard(){
+  board.innerHTML="";
+  for(let i=1;i<=totalCells;i++){
+    const cell=document.createElement("div");
+    cell.className="cell";
+    cell.id="cell-"+i;
+
+    if(i===1)cell.classList.add("start");
+    if(i===totalCells)cell.classList.add("goal");
+    if(events[i])cell.classList.add(events[i].type);
+
+    const num=document.createElement("span");
+    num.className="num";
+    num.textContent=i;
+    cell.appendChild(num);
+
+    const icon=document.createElement("span");
+    if(i===1) icon.textContent="🏁";
+    else if(i===totalCells) icon.textContent="🌳🏆";
+    else if(events[i]){
+      icon.textContent={
+        acorn:"🌰",soot:"⚫",bus:"🚌",rain:"☔",extra:"✨"
+      }[events[i].type];
+    }else{
+      icon.textContent=["🍃","🌼","🍄","🌿"][i%4];
+      icon.style.opacity=".34";
+    }
+    cell.appendChild(icon);
+
+    const pawns=document.createElement("div");
+    pawns.className="pawns";
+    pawns.id="pawns-"+i;
+    cell.appendChild(pawns);
+
+    board.appendChild(cell);
+  }
+}
+
+function makePawn(i){
+  const pawn=document.createElement("div");
+  pawn.className=`pawn p${i+1}`;
+  return pawn;
+}
+
+function render(){
+  playersBox.innerHTML="";
+  players.forEach((p,i)=>{
+    const card=document.createElement("div");
+    card.className="player-card"+(i===currentPlayer&&!gameOver?" active":"");
+    card.style.borderColor=colors[i];
+    card.innerHTML=`<b>${names[i]}</b><div>위치 ${p.position} / 48 ${p.skip?"· ☔ 다음 턴 쉼":""}</div>`;
+    playersBox.appendChild(card);
+  });
+
+  document.querySelectorAll(".pawns").forEach(el=>el.innerHTML="");
+  players.forEach((p,i)=>{
+    const holder=document.getElementById("pawns-"+p.position);
+    if(holder)holder.appendChild(makePawn(i));
+  });
+
+  if(started&&!gameOver){
+    turnText.textContent=`🪵 ${names[currentPlayer]} 차례`;
+  }
+}
+
+function startGame(){
+  const count=Number(playerCountSelect.value);
+  players=Array.from({length:count},()=>({position:1,skip:false}));
+  currentPlayer=0;
+  started=true;
+  gameOver=false;
+  recent=[];
+  startBtn.disabled=true;
+  playerCountSelect.disabled=true;
+  throwBtn.disabled=false;
+  result.textContent=`${names[0]}부터 시작!`;
+  history.textContent="최근 기록: 아직 없음";
+  game.classList.remove("winflash");
+  render();
+}
+
+function throwYut(){
+  if(!started||gameOver)return;
+
+  const p=players[currentPlayer];
+
+  if(p.skip){
+    p.skip=false;
+    addHistory(`${names[currentPlayer]} ☔ 한 턴 쉼`);
+    result.textContent=`☔ ${names[currentPlayer]}은 이번 턴을 쉬어요.`;
+    throwBtn.disabled=true;
+    render();
+    setTimeout(nextTurn,900);
+    return;
+  }
+
+  throwBtn.disabled=true;
+  yutbox.classList.remove("throwing");
+  void yutbox.offsetWidth;
+  yutbox.classList.add("throwing");
+  result.textContent="🪵 윷을 던지는 중...";
+
+  setTimeout(()=>{
+    yutbox.classList.remove("throwing");
+
+    // 4개의 윷가락: 0=배, 1=등
+    const sticks=Array.from({length:4},()=>Math.random()<0.5?0:1);
+    document.querySelectorAll(".yut").forEach((el,i)=>{
+      el.classList.toggle("back",sticks[i]===1);
+    });
+
+    const backs=sticks.reduce((a,b)=>a+b,0);
+
+    // 단순화된 확률 매핑
+    let move,name,extra=false;
+    if(backs===1){move=1;name="도";}
+    else if(backs===2){move=2;name="개";}
+    else if(backs===3){move=3;name="걸";}
+    else if(backs===4){move=4;name="윷";extra=true;}
+    else {move=5;name="모";extra=true;}
+
+    result.textContent=`🎉 ${name}! ${move}칸 이동`;
+    addHistory(`${names[currentPlayer]}: ${name} (${move}칸)`);
+    movePlayer(move,extra);
+  },700);
+}
+
+function movePlayer(move,extraFromYut){
+  const p=players[currentPlayer];
+  const target=Math.min(totalCells,p.position+move);
+
+  animateMove(target,()=>{
+    if(p.position>=totalCells){
+      gameOver=true;
+      render();
+      result.textContent=`🏆 ${names[currentPlayer]} 우승! 숲의 끝에 도착했어요!`;
+      turnText.textContent=`🎉 ${names[currentPlayer]} 우승!`;
+      throwBtn.disabled=true;
+      game.classList.add("winflash");
+      return;
+    }
+    handleEvent(extraFromYut);
+  });
+}
+
+function animateMove(target,callback){
+  const p=players[currentPlayer];
+  const step=target>p.position?1:-1;
+
+  if(target===p.position){callback();return;}
+
+  const timer=setInterval(()=>{
+    p.position+=step;
+    render();
+    if(p.position===target){
+      clearInterval(timer);
+      setTimeout(callback,250);
+    }
+  },220);
+}
+
+function handleEvent(extraFromYut){
+  const p=players[currentPlayer];
+  const ev=events[p.position];
+
+  if(!ev){
+    if(extraFromYut){
+      result.textContent+=" · ✨ 윷/모 보너스! 한 번 더!";
+      throwBtn.disabled=false;
+      return;
+    }
+    setTimeout(nextTurn,700);
+    return;
+  }
+
+  result.textContent=ev.text;
+  addHistory(`${names[currentPlayer]} 이벤트: ${ev.text}`);
+
+  if(ev.type==="rain"){
+    p.skip=true;
+    render();
+    if(extraFromYut){
+      result.textContent+=" 그래도 윷/모 보너스로 한 번 더!";
+      throwBtn.disabled=false;
+    }else{
+      setTimeout(nextTurn,800);
+    }
+    return;
+  }
+
+  if(ev.type==="extra"){
+    throwBtn.disabled=false;
+    return;
+  }
+
+  let next=Math.max(1,Math.min(totalCells,p.position+ev.move));
+  setTimeout(()=>{
+    animateMove(next,()=>{
+      if(p.position>=totalCells){
+        gameOver=true;
+        render();
+        result.textContent=`🏆 ${names[currentPlayer]} 우승!`;
+        turnText.textContent=`🎉 ${names[currentPlayer]} 우승!`;
+        throwBtn.disabled=true;
+        game.classList.add("winflash");
+        return;
+      }
+
+      if(extraFromYut){
+        result.textContent+=" · ✨ 윷/모 보너스! 한 번 더!";
+        throwBtn.disabled=false;
+      }else{
+        setTimeout(nextTurn,650);
+      }
+    });
+  },600);
+}
+
+function nextTurn(){
+  if(gameOver)return;
+  currentPlayer=(currentPlayer+1)%players.length;
+  render();
+  const p=players[currentPlayer];
+
+  if(p.skip){
+    result.textContent=`☔ ${names[currentPlayer]}은 이번 턴을 쉬어요.`;
+    addHistory(`${names[currentPlayer]} ☔ 한 턴 쉼`);
+    p.skip=false;
+    render();
+    throwBtn.disabled=true;
+    setTimeout(nextTurn,900);
+  }else{
+    result.textContent=`${names[currentPlayer]} 차례입니다!`;
+    throwBtn.disabled=false;
+  }
+}
+
+function addHistory(text){
+  recent.unshift(text);
+  recent=recent.slice(0,6);
+  history.textContent="최근 기록: "+recent.join(" · ");
+}
+
+function resetGame(){
+  players=[];
+  currentPlayer=0;
+  started=false;
+  gameOver=false;
+  recent=[];
+  startBtn.disabled=false;
+  playerCountSelect.disabled=false;
+  throwBtn.disabled=true;
+  playersBox.innerHTML="";
+  turnText.textContent="게임 시작 버튼을 눌러주세요!";
+  result.textContent="게임을 시작하세요!";
+  history.textContent="최근 기록: 아직 없음";
+  game.classList.remove("winflash");
+  document.querySelectorAll(".yut").forEach(el=>el.classList.remove("back"));
+  buildBoard();
+}
+
+startBtn.addEventListener("click",startGame);
+throwBtn.addEventListener("click",throwYut);
+resetBtn.addEventListener("click",resetGame);
+
+buildBoard();
+</script>
+</body>
+</html>

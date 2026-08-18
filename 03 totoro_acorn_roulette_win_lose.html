@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>토토로 숲속 도토리 룰렛</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100vh;font-family:Arial,"Noto Sans KR",sans-serif;
+  background:linear-gradient(#9ed8b2 0 34%,#73ad79 34% 58%,#365b3e 58% 100%);
+  display:flex;align-items:center;justify-content:center;color:#294635
+}
+.game{
+  width:min(980px,95%);background:rgba(255,250,226,.97);border:6px solid #587b55;
+  border-radius:34px;padding:26px;text-align:center;box-shadow:0 22px 60px rgba(0,0,0,.28)
+}
+h1{margin:0 0 8px;font-size:clamp(30px,5vw,52px);color:#3e6545}
+.sub{color:#6f8269;font-weight:bold;margin-bottom:14px}
+.notice{
+  background:#eef4dc;border:2px solid #bacb9d;padding:10px 14px;border-radius:16px;
+  margin-bottom:16px;font-size:14px
+}
+.status{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.box{
+  min-width:150px;background:#e6efd0;border:3px solid #b3c994;border-radius:18px;
+  padding:10px 18px;font-weight:bold
+}
+.box span{display:block;font-size:30px;margin-top:4px}
+.roulette-area{display:grid;grid-template-columns:1fr 300px;gap:24px;align-items:center}
+.wheel-wrap{position:relative;width:min(480px,90vw);aspect-ratio:1/1;margin:auto}
+.pointer{
+  position:absolute;top:-8px;left:50%;transform:translateX(-50%);
+  width:0;height:0;border-left:20px solid transparent;border-right:20px solid transparent;
+  border-top:42px solid #e1534f;z-index:10;filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))
+}
+.wheel{
+  width:100%;height:100%;border-radius:50%;border:10px solid #5a674f;
+  background:conic-gradient(
+    #efaaaa 0deg 45deg,
+    #f4c3a2 45deg 90deg,
+    #e6e6e6 90deg 135deg,
+    #c5e1a5 135deg 180deg,
+    #b3d9ef 180deg 225deg,
+    #f7d77f 225deg 270deg,
+    #efaaaa 270deg 315deg,
+    #d7c1ea 315deg 360deg
+  );
+  position:relative;transition:transform 4s cubic-bezier(.17,.67,.18,1);
+  box-shadow:inset 0 0 0 8px rgba(255,255,255,.45),0 14px 28px rgba(0,0,0,.2)
+}
+.label{
+  position:absolute;left:50%;top:50%;width:130px;margin-left:-65px;margin-top:-16px;
+  font-weight:900;text-align:center;transform-origin:65px 16px;color:#344336;
+  text-shadow:0 1px 0 rgba(255,255,255,.8);font-size:18px
+}
+.center{
+  position:absolute;left:50%;top:50%;width:76px;height:76px;transform:translate(-50%,-50%);
+  background:#77807a;border-radius:50%;border:6px solid #efe7cf;display:grid;place-items:center;
+  z-index:6;box-shadow:0 4px 9px rgba(0,0,0,.25);font-size:35px
+}
+.panel{
+  background:#f2edd7;border:3px solid #cfc7a8;border-radius:22px;padding:18px
+}
+.panel h2{margin:0 0 12px;color:#46634a}
+.bet-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.bet-btn{
+  border:0;border-radius:16px;padding:10px 14px;font-weight:bold;cursor:pointer;
+  background:#dce9c7;color:#3f5a43;box-shadow:0 4px 0 #aabd8c
+}
+.bet-btn.active{background:#f1c96f;box-shadow:0 4px 0 #c79638}
+.spin-btn,.reset-btn{
+  width:100%;border:0;border-radius:20px;padding:14px;margin-top:10px;
+  font-size:18px;font-weight:bold;cursor:pointer
+}
+.spin-btn{background:#5c8d63;color:white;box-shadow:0 6px 0 #3b6842}
+.reset-btn{background:#d2a651;color:white;box-shadow:0 6px 0 #a8792f}
+button:disabled{opacity:.45;cursor:not-allowed}
+.message{margin-top:16px;min-height:60px;font-size:20px;font-weight:900;color:#46614a}
+.history{
+  margin-top:18px;background:#f7f2df;border-radius:18px;padding:12px;font-size:14px;color:#657164
+}
+.rules{
+  margin-top:14px;background:#fff7df;border:2px solid #dbc98a;border-radius:16px;
+  padding:10px;font-size:14px;line-height:1.7
+}
+@media(max-width:800px){
+  .roulette-area{grid-template-columns:1fr}
+  .panel{max-width:500px;margin:auto}
+}
+</style>
+</head>
+<body>
+<div class="game">
+  <h1>🌳 토토로 숲속 도토리 룰렛 🎡</h1>
+  <div class="sub">이번엔 도토리를 얻을 수도, 잃을 수도 있어요!</div>
+  <div class="notice">※ 실제 돈이 아닌 게임용 가상 도토리만 사용합니다.</div>
+
+  <div class="status">
+    <div class="box">보유 도토리<span id="balance">100 🌰</span></div>
+    <div class="box">기준 도토리<span id="betDisplay">10 🌰</span></div>
+  </div>
+
+  <div class="roulette-area">
+    <div class="wheel-wrap">
+      <div class="pointer"></div>
+      <div class="wheel" id="wheel">
+        <div class="label" style="transform:rotate(22.5deg) translateY(-175px) rotate(-22.5deg)">-1배</div>
+        <div class="label" style="transform:rotate(67.5deg) translateY(-175px) rotate(-67.5deg)">-2배</div>
+        <div class="label" style="transform:rotate(112.5deg) translateY(-175px) rotate(-112.5deg)">꽝</div>
+        <div class="label" style="transform:rotate(157.5deg) translateY(-175px) rotate(-157.5deg)">+1배</div>
+        <div class="label" style="transform:rotate(202.5deg) translateY(-175px) rotate(-202.5deg)">+2배</div>
+        <div class="label" style="transform:rotate(247.5deg) translateY(-175px) rotate(-247.5deg)">+4배</div>
+        <div class="label" style="transform:rotate(292.5deg) translateY(-175px) rotate(-292.5deg)">-1배</div>
+        <div class="label" style="transform:rotate(337.5deg) translateY(-175px) rotate(-337.5deg)">+2배</div>
+      </div>
+      <div class="center">🌰</div>
+    </div>
+
+    <div class="panel">
+      <h2>기준 도토리 선택</h2>
+      <div class="bet-row">
+        <button class="bet-btn" data-bet="5">5 🌰</button>
+        <button class="bet-btn active" data-bet="10">10 🌰</button>
+        <button class="bet-btn" data-bet="20">20 🌰</button>
+        <button class="bet-btn" data-bet="50">50 🌰</button>
+      </div>
+
+      <button class="spin-btn" id="spinBtn">🎡 룰렛 돌리기</button>
+      <button class="reset-btn" id="resetBtn">🔄 도토리 초기화</button>
+
+      <div class="message" id="message">기준 도토리를 선택하고 룰렛을 돌려보세요!</div>
+
+      <div class="rules">
+        🔴 -1배 = 선택한 도토리만큼 잃음<br>
+        🔴 -2배 = 선택한 도토리의 2배를 잃음<br>
+        ⚪ 꽝 = 변화 없음<br>
+        🟢 +1/+2/+4배 = 그만큼 도토리 획득
+      </div>
+    </div>
+  </div>
+
+  <div class="history" id="history">최근 결과: 아직 없음</div>
+</div>
+
+<script>
+const wheel=document.getElementById("wheel");
+const balanceText=document.getElementById("balance");
+const betDisplay=document.getElementById("betDisplay");
+const message=document.getElementById("message");
+const spinBtn=document.getElementById("spinBtn");
+const resetBtn=document.getElementById("resetBtn");
+const history=document.getElementById("history");
+const betButtons=document.querySelectorAll(".bet-btn");
+
+const outcomes=[
+  {label:"-1배",multi:-1},
+  {label:"-2배",multi:-2},
+  {label:"꽝",multi:0},
+  {label:"+1배",multi:1},
+  {label:"+2배",multi:2},
+  {label:"+4배",multi:4},
+  {label:"-1배",multi:-1},
+  {label:"+2배",multi:2}
+];
+
+let balance=100;
+let bet=10;
+let rotation=0;
+let spinning=false;
+let recent=[];
+
+function updateUI(){
+  balanceText.textContent=balance+" 🌰";
+  betDisplay.textContent=bet+" 🌰";
+}
+
+betButtons.forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    if(spinning)return;
+    bet=Number(btn.dataset.bet);
+    betButtons.forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    updateUI();
+  });
+});
+
+spinBtn.addEventListener("click",()=>{
+  if(spinning)return;
+
+  spinning=true;
+  spinBtn.disabled=true;
+  betButtons.forEach(b=>b.disabled=true);
+  message.textContent="🍃 룰렛이 돌아갑니다...";
+
+  const index=Math.floor(Math.random()*outcomes.length);
+  const segmentAngle=360/outcomes.length;
+  const landingAngle=index*segmentAngle+segmentAngle/2;
+  const target=360-landingAngle;
+  const extraSpins=5*360;
+
+  rotation+=extraSpins+target-(rotation%360);
+  wheel.style.transform=`rotate(${rotation}deg)`;
+
+  setTimeout(()=>{
+    const result=outcomes[index];
+    let change=bet*result.multi;
+
+    if(change<0){
+      change=Math.max(change,-balance);
+    }
+
+    balance+=change;
+
+    if(result.multi>0){
+      message.textContent=`🎉 ${result.label}! 도토리 ${change}개를 얻었어요!`;
+    }else if(result.multi<0){
+      message.textContent=`🍂 ${result.label}! 도토리 ${Math.abs(change)}개를 잃었어요!`;
+    }else{
+      message.textContent="😮 꽝! 도토리 변화가 없어요.";
+    }
+
+    recent.unshift(`${result.label} (${change>0?"+":""}${change} 🌰)`);
+    recent=recent.slice(0,5);
+    history.textContent="최근 결과: "+recent.join(" · ");
+
+    updateUI();
+    spinning=false;
+    betButtons.forEach(b=>b.disabled=false);
+
+    if(balance<=0){
+      message.textContent="🌰 도토리를 모두 잃었어요! 초기화 버튼으로 다시 시작하세요.";
+      spinBtn.disabled=true;
+    }else{
+      spinBtn.disabled=false;
+    }
+  },4100);
+});
+
+resetBtn.addEventListener("click",()=>{
+  if(spinning)return;
+
+  balance=100;
+  bet=10;
+  recent=[];
+  message.textContent="기준 도토리를 선택하고 룰렛을 돌려보세요!";
+  history.textContent="최근 결과: 아직 없음";
+  betButtons.forEach(b=>{
+    b.disabled=false;
+    b.classList.toggle("active",b.dataset.bet==="10");
+  });
+  spinBtn.disabled=false;
+  updateUI();
+});
+
+updateUI();
+</script>
+</body>
+</html>

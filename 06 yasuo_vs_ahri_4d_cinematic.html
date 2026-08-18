@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>야스오 VS 아리 - 4D CINEMATIC</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#08101b;color:#fff;font-family:Arial,"Noto Sans KR",sans-serif}
+.game{width:min(1240px,98%);margin:12px auto;background:#0d1724;border:2px solid #806e48;border-radius:20px;overflow:hidden}
+.header{text-align:center;padding:10px;background:#15263a}
+.header h1{margin:0;color:#ecd58d;font-size:clamp(23px,4vw,38px)}
+.header p{margin:4px 0 0;color:#aebdca;font-size:13px}
+.hud{display:grid;grid-template-columns:1fr 100px 1fr;gap:10px;padding:10px 14px;align-items:center}
+.name{font-weight:bold;margin-bottom:4px}.right{text-align:right}
+.bar{height:23px;background:#261b20;border:2px solid #806d48;border-radius:7px;overflow:hidden;position:relative}
+.mpbar{height:9px;margin-top:4px;background:#111a2b;border-color:#4d6784}
+.fill{height:100%;transition:width .18s}
+.hp{background:linear-gradient(90deg,#319b53,#6bdd73)}
+.mp{background:linear-gradient(90deg,#2876bf,#5dbdff)}
+.txt{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:bold}
+.timer{text-align:center;font-size:36px;font-weight:900;color:#f0d271}
+#arenaWrap{position:relative;height:720px;background:#0b1220}
+#game3d{width:100%;height:100%;display:block}
+.overlay{position:absolute;inset:0;background:rgba(4,8,14,.86);display:flex;align-items:center;justify-content:center;z-index:5;padding:20px}
+.startbox{width:min(700px,92%);background:#14243a;border:2px solid #836f43;border-radius:20px;padding:22px;text-align:center}
+.startbox h2{margin-top:0;color:#edd47f}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left;margin:14px 0}
+.card{background:#1d3047;border:1px solid #4e6176;border-radius:12px;padding:11px}
+.startbtn,.restart{border:0;border-radius:12px;padding:11px 18px;font-weight:bold;cursor:pointer}
+.startbtn{background:#b99d50;color:#111b27;font-size:17px}
+.restart{position:absolute;right:10px;top:10px;z-index:4;background:#344b62;color:#fff}
+.msg{text-align:center;min-height:42px;padding:9px;background:#0b1420;color:#f0da94;font-weight:bold;font-size:17px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;background:#111b29}
+.panel{background:#17263a;border:1px solid #40566c;border-radius:12px;padding:10px}
+.panel h3{margin:0 0 6px;color:#ead58e}
+.keys{font-size:13px;line-height:1.9;color:#c8d2dc}
+kbd{background:#263a50;border:1px solid #566e85;border-radius:4px;padding:2px 6px;color:#fff}
+.damage{
+  position:absolute;z-index:20;font-size:28px;font-weight:900;color:#ff6464;
+  text-shadow:0 2px 4px #000;pointer-events:none;animation:damagePop .75s ease-out forwards
+}
+@keyframes damagePop{
+  0%{transform:translate(-50%,0) scale(.7);opacity:0}
+  20%{opacity:1;transform:translate(-50%,-10px) scale(1.25)}
+  100%{transform:translate(-50%,-70px) scale(1);opacity:0}
+}
+@media(max-width:760px){
+  #arenaWrap{height:560px}.controls{grid-template-columns:1fr}.hud{grid-template-columns:1fr 70px 1fr}.timer{font-size:28px}
+  .cards{grid-template-columns:1fr}
+}
+
+.cine-flash{
+  position:absolute;inset:0;pointer-events:none;z-index:18;
+  background:radial-gradient(circle,rgba(255,255,255,.75),rgba(255,255,255,0) 60%);
+  opacity:0;transition:opacity .15s
+}
+.cine-flash.on{opacity:1}
+.vignette{
+  position:absolute;inset:0;pointer-events:none;z-index:17;
+  box-shadow:inset 0 0 120px rgba(0,0,0,.78)
+}
+
+</style>
+</head>
+<body>
+<div class="game">
+  <div class="header">
+    <h1>⚔️ 야스오 VS 아리 · HD 3D ARENA ⚔️</h1>
+    <p>3D 대전 · 카메라 흔들림 · 슬로모션 · 궁극기 줌 · 착지 충격 · 파티클</p>
+  </div>
+
+  <div class="hud">
+    <div>
+      <div class="name">P1 · 야스오</div>
+      <div class="bar"><div class="fill hp" id="hp1" style="width:100%"></div><div class="txt" id="hpText1">100 / 100</div></div>
+      <div class="bar mpbar"><div class="fill mp" id="mp1" style="width:100%"></div></div>
+    </div>
+    <div class="timer" id="timer">60</div>
+    <div class="right">
+      <div class="name">P2 · 아리</div>
+      <div class="bar"><div class="fill hp" id="hp2" style="width:100%"></div><div class="txt" id="hpText2">100 / 100</div></div>
+      <div class="bar mpbar"><div class="fill mp" id="mp2" style="width:100%"></div></div>
+    </div>
+  </div>
+
+  <div id="arenaWrap">
+    <canvas id="game3d"></canvas><div class="vignette"></div><div class="cine-flash" id="cineFlash"></div>
+    <button class="restart" id="restartBtn">다시 시작</button>
+    <div class="overlay" id="overlay">
+      <div class="startbox">
+        <h2>4D 시네마틱 전투</h2>
+        <p>강한 공격과 궁극기마다 카메라가 흔들리고, 순간 줌과 슬로모션이 들어가며, 착지 때 충격파가 발생합니다.</p>
+        <div class="cards">
+          <div class="card"><b>🌪️ 야스오</b><br>근접 검격, 강철 폭풍, 질풍검, 최후의 숨결.</div>
+          <div class="card"><b>🦊 아리</b><br>근접 마력타, 현혹의 구슬, 여우불, 혼령 질주.</div>
+        </div>
+        <button class="startbtn" id="startBtn">⚔️ 전투 시작</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="msg" id="msg">전투 시작 버튼을 눌러주세요.</div>
+
+  <div class="controls">
+    <div class="panel">
+      <h3>P1 · 야스오</h3>
+      <div class="keys">좌우 <kbd>A</kbd> <kbd>D</kbd> · 앞뒤 <kbd>W</kbd> <kbd>S</kbd> · 점프 <kbd>Space</kbd><br>
+      기본공격 <kbd>F</kbd> · 강철 폭풍 <kbd>G</kbd> · 질풍검 <kbd>H</kbd> · 최후의 숨결 <kbd>R</kbd></div>
+    </div>
+    <div class="panel">
+      <h3>P2 · 아리</h3>
+      <div class="keys">좌우 <kbd>←</kbd> <kbd>→</kbd> · 앞뒤 <kbd>↑</kbd> <kbd>↓</kbd> · 점프 <kbd>Enter</kbd><br>
+      기본공격 <kbd>J</kbd> · 현혹의 구슬 <kbd>K</kbd> · 여우불 <kbd>L</kbd> · 혼령 질주 <kbd>O</kbd></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.169.0/+esm";
+
+const canvas=document.getElementById("game3d"),wrap=document.getElementById("arenaWrap");
+const overlay=document.getElementById("overlay"),startBtn=document.getElementById("startBtn"),restartBtn=document.getElementById("restartBtn");
+const msg=document.getElementById("msg"),timerEl=document.getElementById("timer");
+const cineFlash=document.getElementById("cineFlash");
+const hp1=document.getElementById("hp1"),hp2=document.getElementById("hp2"),mp1=document.getElementById("mp1"),mp2=document.getElementById("mp2");
+const hpText1=document.getElementById("hpText1"),hpText2=document.getElementById("hpText2");
+
+let renderer,scene,camera,clock,started=false,over=false,time=60,timerInt;
+const keys={},effects=[];
+const Y={hp:100,mp:100,vy:0,onGround:true,cool:0,group:null};
+const A={hp:100,mp:100,vy:0,onGround:true,cool:0,group:null};
+let shakeTime=0, shakePower=0, slowMo=1, zoomTarget=45;
+
+function triggerShake(power=.35,duration=.28){
+  shakePower=Math.max(shakePower,power);
+  shakeTime=Math.max(shakeTime,duration);
+}
+function flash(){
+  cineFlash.classList.add("on");
+  setTimeout(()=>cineFlash.classList.remove("on"),120);
+}
+function cinematicSlow(duration=500,factor=.35){
+  slowMo=factor;
+  setTimeout(()=>slowMo=1,duration);
+}
+function cinematicZoom(fov=32,duration=650){
+  zoomTarget=fov;
+  setTimeout(()=>zoomTarget=45,duration);
+}
+function impactRing(position,color=0xffffff,size=1.0){
+  const ring=mesh(
+    new THREE.RingGeometry(.35,.5,40),
+    new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9,side:THREE.DoubleSide})
+  );
+  ring.rotation.x=-Math.PI/2;
+  ring.position.copy(position);
+  ring.position.y=.06;
+  ring.scale.setScalar(size);
+  addEffect(ring,.55,(dt,o)=>{
+    o.obj.scale.addScalar(dt*5);
+    o.obj.material.opacity=Math.max(0,o.obj.material.opacity-dt*1.8);
+  });
+}
+
+
+function mat(color,rough=.48,metal=.1,emissive=0x000000,ei=0){
+  return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,emissive,emissiveIntensity:ei});
+}
+function mesh(geo,material){const m=new THREE.Mesh(geo,material);m.castShadow=true;m.receiveShadow=true;return m}
+
+function eye(color=0x202020){
+  const g=new THREE.Group();
+  const white=mesh(new THREE.SphereGeometry(.055,20,14),mat(0xffffff,.3)); white.scale.set(1.25,.85,.55);
+  const pupil=mesh(new THREE.SphereGeometry(.024,16,10),mat(color,.2)); pupil.position.z=.045;
+  g.add(white,pupil); return g;
+}
+
+function createYasuo(){
+  const g=new THREE.Group();
+  const skin=mat(0xd6a17a,.58), hair=mat(0x182431,.72), blue=mat(0x294f70,.48,.08);
+  const steel=mat(0xcbdce8,.18,.8), red=mat(0x873943,.62);
+
+  const torso=mesh(new THREE.CapsuleGeometry(.5,1.05,14,28),blue);torso.position.y=1.55;g.add(torso);
+  const head=mesh(new THREE.SphereGeometry(.42,36,24),skin);head.scale.set(.9,1.05,.9);head.position.y=2.72;g.add(head);
+  const hairCap=mesh(new THREE.SphereGeometry(.44,32,20,0,Math.PI*2,0,Math.PI*.66),hair);hairCap.position.y=2.88;g.add(hairCap);
+
+  for(let i=0;i<5;i++){const sp=mesh(new THREE.ConeGeometry(.11,.55,12),hair);sp.position.set(-.26+i*.13,3.08,-.03);sp.rotation.z=(-.35+i*.16);g.add(sp)}
+  const pony=mesh(new THREE.CapsuleGeometry(.09,.8,10,18),hair);pony.position.set(-.26,3.05,-.2);pony.rotation.z=1.05;g.add(pony);
+
+  const e1=eye(0x263846);e1.position.set(-.14,2.79,.365);g.add(e1);
+  const e2=eye(0x263846);e2.position.set(.14,2.79,.365);g.add(e2);
+
+  for(const x of [-.23,.23]){const leg=mesh(new THREE.CapsuleGeometry(.16,.82,10,20),mat(0x273646,.65));leg.position.set(x,.55,0);g.add(leg)}
+  const sash=mesh(new THREE.TorusGeometry(.53,.09,14,36),red);sash.position.y=1.13;sash.rotation.x=Math.PI/2;g.add(sash);
+
+  const sword=mesh(new THREE.BoxGeometry(.11,2.05,.055),steel);sword.position.set(1.08,2.25,.14);sword.rotation.z=-.75;g.add(sword);
+  const glow=mesh(new THREE.BoxGeometry(.025,1.9,.02),mat(0xa8eeff,.2,.5,0x55ccee,1));glow.position.set(1.12,2.25,.19);glow.rotation.z=-.75;g.add(glow);
+  return g;
+}
+
+function createAhri(){
+  const g=new THREE.Group();
+  const skin=mat(0xe0aa87,.55), hair=mat(0x2c2038,.68), pink=mat(0x8e3b66,.48,.08), tail=mat(0xe8d8fa,.4,.05);
+
+  const torso=mesh(new THREE.CapsuleGeometry(.48,1.0,14,28),pink);torso.position.y=1.55;g.add(torso);
+  const head=mesh(new THREE.SphereGeometry(.42,36,24),skin);head.scale.set(.9,1.05,.9);head.position.y=2.72;g.add(head);
+  const hairCap=mesh(new THREE.SphereGeometry(.45,32,22,0,Math.PI*2,0,Math.PI*.7),hair);hairCap.position.y=2.87;g.add(hairCap);
+
+  for(const sx of [-1,1]){const ear=mesh(new THREE.ConeGeometry(.17,.5,16),hair);ear.position.set(.25*sx,3.18,0);ear.rotation.z=-.18*sx;g.add(ear)}
+  const e1=eye(0x6b3b6f);e1.position.set(-.14,2.79,.365);g.add(e1);
+  const e2=eye(0x6b3b6f);e2.position.set(.14,2.79,.365);g.add(e2);
+
+  for(const x of [-.22,.22]){const leg=mesh(new THREE.CapsuleGeometry(.15,.8,10,20),mat(0x542941,.62));leg.position.set(x,.55,0);g.add(leg)}
+  for(let i=0;i<9;i++){
+    const t=mesh(new THREE.CapsuleGeometry(.1,.95,10,20),tail);
+    t.position.set(-.38,1.05,(i-4)*.13);t.rotation.z=1.0+(i-4)*.06;t.rotation.x=(i-4)*.09;g.add(t);
+  }
+  const orb=mesh(new THREE.SphereGeometry(.22,24,18),mat(0xf1b3ff,.22,.05,0xb24ee9,1.7));orb.position.set(.78,1.75,.15);g.add(orb);
+  return g;
+}
+
+function init(){
+  renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio*2.2,4));
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+
+  scene=new THREE.Scene();scene.background=new THREE.Color(0x142238);scene.fog=new THREE.Fog(0x142238,28,55);
+  camera=new THREE.PerspectiveCamera(45,1,.1,100);camera.position.set(0,6.0,12.2);camera.lookAt(0,1.65,0);
+
+  scene.add(new THREE.HemisphereLight(0xd7e8ff,0x263b25,3.0));
+  const key=new THREE.DirectionalLight(0xfff1d9,5.2);key.position.set(-6,12,8);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);
+  scene.add(new THREE.PointLight(0x66dfff,28,15));scene.children.at(-1).position.set(-5,5,-3);
+  scene.add(new THREE.PointLight(0xff79cf,26,15));scene.children.at(-1).position.set(5,5,-3);
+
+  const floor=mesh(new THREE.PlaneGeometry(24,12),mat(0x244b38,.9));floor.rotation.x=-Math.PI/2;scene.add(floor);
+  const lane=mesh(new THREE.PlaneGeometry(22,4.5),mat(0x57634c,.82));lane.rotation.x=-Math.PI/2;lane.position.y=.012;scene.add(lane);
+
+  Y.group=createYasuo();Y.group.position.set(-4,0,0);Y.group.scale.setScalar(1.28);scene.add(Y.group);
+  A.group=createAhri();A.group.position.set(4,0,0);A.group.scale.setScalar(1.28);scene.add(A.group);
+
+  clock=new THREE.Clock();resize();
+}
+function resize(){const w=wrap.clientWidth,h=wrap.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+window.addEventListener("resize",resize);
+
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+
+/* 핵심 수정: 세로(Y) 높이는 공격 판정에서 제외 */
+function groundDistance(a,b){
+  const dx=a.group.position.x-b.group.position.x;
+  const dz=a.group.position.z-b.group.position.z;
+  return Math.hypot(dx,dz);
+}
+function hitTest(a,b,range){
+  const gd=groundDistance(a,b);
+  const heightDiff=Math.abs(a.group.position.y-b.group.position.y);
+  return gd<=range && heightDiff<=2.4;
+}
+function faceEachOther(){
+  const d=A.group.position.clone().sub(Y.group.position);
+  Y.group.rotation.y=Math.atan2(d.x,d.z);A.group.rotation.y=Math.atan2(-d.x,-d.z);
+}
+function updateHud(){
+  hp1.style.width=Y.hp+"%";hp2.style.width=A.hp+"%";mp1.style.width=Y.mp+"%";mp2.style.width=A.mp+"%";
+  hpText1.textContent=`${Math.ceil(Y.hp)} / 100`;hpText2.textContent=`${Math.ceil(A.hp)} / 100`;
+}
+function showDamage(target,dmg){
+  const pos=target.group.position.clone();pos.y+=3.2;
+  const projected=pos.project(camera);
+  const rect=wrap.getBoundingClientRect();
+  const x=(projected.x*.5+.5)*rect.width;
+  const y=(-projected.y*.5+.5)*rect.height;
+  const el=document.createElement("div");el.className="damage";el.textContent="-"+Math.round(dmg);
+  el.style.left=x+"px";el.style.top=y+"px";wrap.appendChild(el);
+  setTimeout(()=>el.remove(),800);
+}
+function damage(target,dmg){
+  if(over)return;
+  target.hp=clamp(target.hp-dmg,0,100);updateHud();showDamage(target,dmg);
+  target.group.scale.set(1.38,1.12,1.38);
+  setTimeout(()=>target.group.scale.setScalar(1.28),110);
+  triggerShake(dmg>=25?.65:dmg>=15?.42:.25,dmg>=25?.42:.24);
+  flash();
+  impactRing(target.group.position.clone(),target===Y?0xff6ea8:0x76e6ff,dmg>=25?1.45:1.0);
+  if(target.hp<=0){over=true;clearInterval(timerInt);msg.textContent=Y.hp>A.hp?"🏆 야스오 승리!":"🏆 아리 승리!"}
+}
+function jump(p,power=8.7){if(!p.onGround)return;p.vy=power;p.onGround=false}
+function melee(att,target,name){
+  if(att.cool>0||over)return;att.cool=.3;msg.textContent=name;
+  att.group.rotation.z=.12;setTimeout(()=>att.group.rotation.z=0,150);
+  if(hitTest(att,target,2.75)) damage(target,11);
+  else msg.textContent=name+" · 빗나감";
+}
+function addEffect(obj,life,updateFn){scene.add(obj);effects.push({obj,life,updateFn})}
+
+function yasuoQ(){
+  if(Y.mp<20||Y.cool>0)return;Y.mp-=20;Y.cool=.5;updateHud();msg.textContent="🌪️ 야스오: 강철 폭풍!";triggerShake(.12,.12);
+  const e=mesh(new THREE.TorusGeometry(.75,.085,12,48,Math.PI*1.6),new THREE.MeshBasicMaterial({color:0x7eeaff,transparent:true,opacity:.9}));
+  const dir=A.group.position.clone().sub(Y.group.position);dir.y=0;dir.normalize();
+  e.position.copy(Y.group.position).add(new THREE.Vector3(0,1.5,0));e.rotation.x=Math.PI/2;
+  addEffect(e,1.4,(dt,o)=>{
+    o.obj.position.addScaledVector(dir,dt*10);o.obj.rotation.z+=dt*8;
+    const dx=o.obj.position.x-A.group.position.x, dz=o.obj.position.z-A.group.position.z;
+    if(Math.hypot(dx,dz)<1.35){damage(A,17);o.life=0}
+  });
+}
+function yasuoE(){
+  if(Y.mp<25||Y.cool>0)return;Y.mp-=25;Y.cool=.55;updateHud();msg.textContent="💨 야스오: 질풍검!";triggerShake(.16,.16);
+  const dir=A.group.position.clone().sub(Y.group.position);dir.y=0;dir.normalize();
+  Y.group.position.addScaledVector(dir,3.0);
+  if(hitTest(Y,A,2.25))damage(A,14);
+}
+function yasuoR(){
+  if(Y.mp<60||Y.cool>0)return;Y.mp-=60;Y.cool=1;updateHud();msg.textContent="⚡ 야스오: 최후의 숨결!";cinematicSlow(650,.28);cinematicZoom(30,750);triggerShake(.4,.35);
+  jump(Y,10.5);
+  const dir=A.group.position.clone().sub(Y.group.position);dir.y=0;dir.normalize();
+  Y.group.position.addScaledVector(dir,2.5);
+  const ring=mesh(new THREE.TorusGeometry(1.5,.13,14,60),new THREE.MeshBasicMaterial({color:0x9feeff,transparent:true,opacity:.9}));
+  ring.position.copy(A.group.position);ring.position.y=1.6;ring.rotation.x=Math.PI/2;
+  addEffect(ring,.7,(dt,o)=>{o.obj.scale.addScalar(dt*2);o.obj.material.opacity-=dt*1.3;o.obj.rotation.z+=dt*8});
+  setTimeout(()=>damage(A,31),260)
+}
+function ahriQ(){
+  if(A.mp<20||A.cool>0)return;A.mp-=20;A.cool=.5;updateHud();msg.textContent="🔮 아리: 현혹의 구슬!";
+  const orb=mesh(new THREE.SphereGeometry(.34,28,20),new THREE.MeshBasicMaterial({color:0xf09dff}));
+  const dir=Y.group.position.clone().sub(A.group.position);dir.y=0;dir.normalize();
+  orb.position.copy(A.group.position).add(new THREE.Vector3(0,1.6,0));
+  addEffect(orb,1.4,(dt,o)=>{
+    o.obj.position.addScaledVector(dir,dt*9);
+    const dx=o.obj.position.x-Y.group.position.x,dz=o.obj.position.z-Y.group.position.z;
+    if(Math.hypot(dx,dz)<1.35){damage(Y,17);o.life=0}
+  });
+}
+function ahriW(){
+  if(A.mp<25||A.cool>0)return;A.mp-=25;A.cool=.6;updateHud();msg.textContent="🦊 아리: 여우불!";triggerShake(.1,.12);
+  for(let i=0;i<3;i++){
+    const f=mesh(new THREE.SphereGeometry(.23,20,14),new THREE.MeshBasicMaterial({color:0xff7bd3}));
+    f.position.copy(A.group.position).add(new THREE.Vector3(Math.cos(i*2.1)*.7,1.3+i*.25,Math.sin(i*2.1)*.7));
+    addEffect(f,1.1,(dt,o)=>{
+      const target=Y.group.position.clone().add(new THREE.Vector3(0,1.1,0));
+      const d=target.sub(o.obj.position).normalize();o.obj.position.addScaledVector(d,dt*6);
+      const dx=o.obj.position.x-Y.group.position.x,dz=o.obj.position.z-Y.group.position.z;
+      if(Math.hypot(dx,dz)<1.05){damage(Y,6);o.life=0}
+    });
+  }
+}
+function ahriR(){
+  if(A.mp<60||A.cool>0)return;A.mp-=60;A.cool=1;updateHud();msg.textContent="💖 아리: 혼령 질주!";cinematicSlow(600,.32);cinematicZoom(31,720);triggerShake(.35,.3);
+  jump(A,8.8);
+  const dir=Y.group.position.clone().sub(A.group.position);dir.y=0;dir.normalize();
+  A.group.position.addScaledVector(dir,3.4);
+  if(hitTest(A,Y,2.4))damage(Y,28);
+}
+
+document.addEventListener("keydown",e=>{
+  if(!started||over)return;const k=e.key.toLowerCase();keys[k]=true;
+  if(k===" "){e.preventDefault();jump(Y)}if(k==="enter"){e.preventDefault();jump(A)}
+  if(k==="f")melee(Y,A,"⚔️ 야스오 기본 검격!");
+  if(k==="g")yasuoQ();if(k==="h")yasuoE();if(k==="r")yasuoR();
+  if(k==="j")melee(A,Y,"✨ 아리 기본 마력 공격!");
+  if(k==="k")ahriQ();if(k==="l")ahriW();if(k==="o")ahriR()
+});
+document.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+
+function physics(p,dt){
+  if(!p.onGround){
+    const wasFalling=p.vy<0;
+    p.vy-=20*dt;
+    p.group.position.y+=p.vy*dt;
+    if(p.group.position.y<=0){
+      p.group.position.y=0;
+      if(wasFalling){
+        triggerShake(.18,.18);
+        impactRing(p.group.position.clone(),p===Y?0x78eaff:0xff8bd0,.8);
+      }
+      p.vy=0;p.onGround=true;
+    }
+  }
+}
+function movement(dt){
+  const speed=5.2;
+  if(keys["a"])Y.group.position.x-=speed*dt;if(keys["d"])Y.group.position.x+=speed*dt;
+  if(keys["w"])Y.group.position.z-=speed*dt;if(keys["s"])Y.group.position.z+=speed*dt;
+  if(keys["arrowleft"])A.group.position.x-=speed*dt;if(keys["arrowright"])A.group.position.x+=speed*dt;
+  if(keys["arrowup"])A.group.position.z-=speed*dt;if(keys["arrowdown"])A.group.position.z+=speed*dt;
+  for(const p of [Y,A]){p.group.position.x=clamp(p.group.position.x,-10,10);p.group.position.z=clamp(p.group.position.z,-4.7,4.7)}
+}
+function animate(){
+  requestAnimationFrame(animate);
+  const rawDt=Math.min(clock.getDelta(),.033);
+  const dt=rawDt*slowMo;
+  if(started&&!over){
+    movement(dt);physics(Y,dt);physics(A,dt);
+    Y.mp=clamp(Y.mp+5*dt,0,100);A.mp=clamp(A.mp+5*dt,0,100);
+    Y.cool=Math.max(0,Y.cool-dt);A.cool=Math.max(0,A.cool-dt);faceEachOther();updateHud()
+  }
+  for(let i=effects.length-1;i>=0;i--){
+    const ef=effects[i];ef.life-=dt;if(ef.updateFn)ef.updateFn(dt,ef);
+    if(ef.life<=0){scene.remove(ef.obj);effects.splice(i,1)}
+  }
+  const mid=Y.group.position.clone().lerp(A.group.position,.5);
+  camera.fov+=(zoomTarget-camera.fov)*.12;
+  camera.updateProjectionMatrix();
+
+  let sx=0,sy=0,sz=0;
+  if(shakeTime>0){
+    shakeTime-=rawDt;
+    sx=(Math.random()-.5)*shakePower;
+    sy=(Math.random()-.5)*shakePower*.7;
+    sz=(Math.random()-.5)*shakePower*.5;
+    shakePower*=.94;
+  }
+  camera.position.x+=(mid.x-camera.position.x)*.03;
+  const baseX=camera.position.x;
+  const baseY=6.0;
+  const baseZ=12.2;
+  camera.position.set(baseX+sx,baseY+sy,baseZ+sz);
+  camera.lookAt(mid.x,1.65,mid.z);
+  renderer.render(scene,camera)
+}
+function startGame(){
+  Y.hp=A.hp=100;Y.mp=A.mp=100;Y.vy=A.vy=0;Y.onGround=A.onGround=true;Y.cool=A.cool=0;
+  Y.group.position.set(-4,0,0);A.group.position.set(4,0,0);
+  time=60;started=true;over=false;overlay.style.display="none";msg.textContent="⚔️ 전투 시작! 공격이 맞으면 체력이 줄어듭니다.";updateHud();
+  clearInterval(timerInt);timerEl.textContent=time;
+  timerInt=setInterval(()=>{time--;timerEl.textContent=time;if(time<=0){clearInterval(timerInt);over=true;msg.textContent=Y.hp===A.hp?"⏱️ 무승부!":Y.hp>A.hp?"🏆 야스오 승리!":"🏆 아리 승리!"}},1000)
+}
+startBtn.onclick=startGame;
+restartBtn.onclick=()=>{started=false;over=false;clearInterval(timerInt);overlay.style.display="flex";time=60;timerEl.textContent=60;msg.textContent="전투 시작 버튼을 눌러주세요."};
+
+init();animate();
+</script>
+</body>
+</html>

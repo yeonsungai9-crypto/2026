@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>야스오 VS 아리 - POLISHED FINAL ARENA</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#08101b;color:#fff;font-family:Arial,"Noto Sans KR",sans-serif}
+.game{width:min(1240px,98%);margin:12px auto;background:#0d1724;border:2px solid #806e48;border-radius:20px;overflow:hidden}
+.header{text-align:center;padding:10px;background:#15263a}
+.header h1{margin:0;color:#ecd58d;font-size:clamp(23px,4vw,38px)}
+.header p{margin:4px 0 0;color:#aebdca;font-size:13px}
+.hud{display:grid;grid-template-columns:1fr 100px 1fr;gap:10px;padding:10px 14px;align-items:center}
+.name{font-weight:bold;margin-bottom:4px}.right{text-align:right}
+.bar{height:23px;background:#261b20;border:2px solid #806d48;border-radius:7px;overflow:hidden;position:relative}
+.mpbar{height:9px;margin-top:4px;background:#111a2b;border-color:#4d6784}
+.fill{height:100%;transition:width .18s}
+.hp{background:linear-gradient(90deg,#319b53,#6bdd73)}
+.mp{background:linear-gradient(90deg,#2876bf,#5dbdff)}
+.txt{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:bold}
+.timer{text-align:center;font-size:36px;font-weight:900;color:#f0d271}
+#arenaWrap{position:relative;height:760px;background:#0b1220}
+#game3d{width:100%;height:100%;display:block;filter:saturate(1.12) contrast(1.06) brightness(1.03)}
+.overlay{position:absolute;inset:0;background:rgba(4,8,14,.86);display:flex;align-items:center;justify-content:center;z-index:5;padding:20px}
+.startbox{width:min(700px,92%);background:#14243a;border:2px solid #836f43;border-radius:20px;padding:22px;text-align:center}
+.startbox h2{margin-top:0;color:#edd47f}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left;margin:14px 0}
+.card{background:#1d3047;border:1px solid #4e6176;border-radius:12px;padding:11px}
+.startbtn,.restart{border:0;border-radius:12px;padding:11px 18px;font-weight:bold;cursor:pointer}
+.startbtn{background:#b99d50;color:#111b27;font-size:17px}
+.restart{position:absolute;right:10px;top:10px;z-index:4;background:#344b62;color:#fff}
+.msg{text-align:center;min-height:42px;padding:9px;background:#0b1420;color:#f0da94;font-weight:bold;font-size:17px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;background:#111b29}
+.panel{background:#17263a;border:1px solid #40566c;border-radius:12px;padding:10px}
+.panel h3{margin:0 0 6px;color:#ead58e}
+.keys{font-size:13px;line-height:1.9;color:#c8d2dc}
+kbd{background:#263a50;border:1px solid #566e85;border-radius:4px;padding:2px 6px;color:#fff}
+.damage{
+  position:absolute;z-index:20;font-size:28px;font-weight:900;color:#ff6464;
+  text-shadow:0 2px 4px #000;pointer-events:none;animation:damagePop .75s ease-out forwards
+}
+@keyframes damagePop{
+  0%{transform:translate(-50%,0) scale(.7);opacity:0}
+  20%{opacity:1;transform:translate(-50%,-10px) scale(1.25)}
+  100%{transform:translate(-50%,-70px) scale(1);opacity:0}
+}
+@media(max-width:760px){
+  #arenaWrap{height:600px}.controls{grid-template-columns:1fr}.hud{grid-template-columns:1fr 70px 1fr}.timer{font-size:28px}
+  .cards{grid-template-columns:1fr}
+}
+
+.cine-flash{
+  position:absolute;inset:0;pointer-events:none;z-index:18;
+  background:radial-gradient(circle,rgba(255,255,255,.75),rgba(255,255,255,0) 60%);
+  opacity:0;transition:opacity .15s
+}
+.cine-flash.on{opacity:1}
+.vignette{
+  position:absolute;inset:0;pointer-events:none;z-index:17;
+  box-shadow:inset 0 0 120px rgba(0,0,0,.78)
+}
+
+
+.rift-badge{
+  position:absolute;left:50%;top:10px;transform:translateX(-50%);
+  z-index:4;padding:7px 14px;border:1px solid #7f6a37;border-radius:999px;
+  background:rgba(8,19,32,.72);color:#ead58e;font-weight:900;font-size:12px;
+  letter-spacing:1px;backdrop-filter:blur(6px)
+}
+
+
+.chromatic{
+  position:absolute;inset:0;pointer-events:none;z-index:19;
+  mix-blend-mode:screen;opacity:0;
+  background:
+    linear-gradient(90deg,rgba(0,220,255,.15),transparent 35%,rgba(255,60,180,.15));
+  transition:opacity .12s
+}
+.chromatic.on{opacity:1}
+.ult-title{
+  position:absolute;left:50%;top:18%;transform:translateX(-50%) scale(.8);
+  z-index:24;color:#fff;font-weight:1000;font-size:clamp(28px,5vw,64px);
+  letter-spacing:2px;text-shadow:0 0 12px #fff,0 0 30px currentColor;
+  opacity:0;pointer-events:none
+}
+.ult-title.show{animation:ultTitle .7s ease}
+@keyframes ultTitle{
+  0%{opacity:0;transform:translateX(-50%) scale(.55)}
+  30%{opacity:1;transform:translateX(-50%) scale(1.15)}
+  100%{opacity:0;transform:translateX(-50%) scale(1)}
+}
+
+</style>
+</head>
+<body>
+<div class="game">
+  <div class="header">
+    <h1>⚔️ 야스오 VS 아리 · HD 3D ARENA ⚔️</h1>
+    <p>카메라 추적 개선 · 판정 개선 · 캐릭터 가독성 강화 · 스킬 임팩트 · 안정성 최적화</p>
+  </div>
+
+  <div class="hud">
+    <div>
+      <div class="name">P1 · 야스오</div>
+      <div class="bar"><div class="fill hp" id="hp1" style="width:100%"></div><div class="txt" id="hpText1">100 / 100</div></div>
+      <div class="bar mpbar"><div class="fill mp" id="mp1" style="width:100%"></div></div>
+    </div>
+    <div class="timer" id="timer">60</div>
+    <div class="right">
+      <div class="name">P2 · 아리</div>
+      <div class="bar"><div class="fill hp" id="hp2" style="width:100%"></div><div class="txt" id="hpText2">100 / 100</div></div>
+      <div class="bar mpbar"><div class="fill mp" id="mp2" style="width:100%"></div></div>
+    </div>
+  </div>
+
+  <div id="arenaWrap">
+    <canvas id="game3d"></canvas><div class="chromatic" id="chromatic"></div><div class="ult-title" id="ultTitle"></div><div class="vignette"></div><div class="cine-flash" id="cineFlash"></div>
+    <button class="restart" id="restartBtn">다시 시작</button><div class="rift-badge">2 PLAYER · P1 WASD / P2 방향키 + NUMPAD</div>
+    <div class="overlay" id="overlay">
+      <div class="startbox">
+        <h2>POLISHED FINAL 3D DUEL</h2>
+        <p>카메라 추적, 근접 판정, 캐릭터 충돌, 재시작 안정성, 파티클 성능을 다시 다듬고 캐릭터와 스킬이 더 또렷하게 보이도록 조정했습니다.</p>
+        <div class="cards">
+          <div class="card"><b>🌪️ 야스오</b><br>검을 휘두르는 팔, 달릴 때 흔들리는 상체와 묶은 머리, 질풍검 돌진 자세, 궁극기 공중 베기.</div>
+          <div class="card"><b>🦊 아리</b><br>팔로 구슬을 던지는 자세, 움직이는 꼬리, 혼령 질주 몸 기울임, 공중 착지 모션.</div>
+        </div>
+        <div style="margin:12px 0;padding:10px;border-radius:10px;background:#0c1828;color:#d8e6f3;font-size:13px;line-height:1.8">
+      <b style="color:#7eeaff">P1 야스오</b> — WASD 이동 / T 점프 / F G H 공격 / R 궁극기<br>
+      <b style="color:#ff91d9">P2 아리</b> — 방향키 이동 / Num 0 점프 / Num 1·2·3 공격 / Num Enter 궁극기
+    </div>
+    <button class="startbtn" id="startBtn">⚔️ 전투 시작</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="msg" id="msg">전투 시작 버튼을 눌러주세요. · 결투장 폭 약 66유닛 / 끝에서 끝까지 약 13초+</div>
+
+  <div class="controls">
+    <div class="panel">
+      <h3>P1 · 야스오</h3>
+      <div class="keys">이동 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · 점프 <kbd>T</kbd><br>
+      기본공격 <kbd>F</kbd> · 강철 폭풍 <kbd>G</kbd> · 질풍검 <kbd>H</kbd> · 궁극기 <kbd>R</kbd></div>
+    </div>
+    <div class="panel">
+      <h3>P2 · 아리</h3>
+      <div class="keys">이동 <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> · 점프 <kbd>0</kbd><br>
+      기본공격 <kbd>1</kbd> · 현혹의 구슬 <kbd>2</kbd> · 여우불 <kbd>3</kbd> · 궁극기 <kbd>Enter</kbd></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.169.0/+esm";
+
+const canvas=document.getElementById("game3d"),wrap=document.getElementById("arenaWrap");
+const overlay=document.getElementById("overlay"),startBtn=document.getElementById("startBtn"),restartBtn=document.getElementById("restartBtn");
+const msg=document.getElementById("msg"),timerEl=document.getElementById("timer");
+const cineFlash=document.getElementById("cineFlash");
+const chromatic=document.getElementById("chromatic");
+const ultTitle=document.getElementById("ultTitle");
+const hp1=document.getElementById("hp1"),hp2=document.getElementById("hp2"),mp1=document.getElementById("mp1"),mp2=document.getElementById("mp2");
+const hpText1=document.getElementById("hpText1"),hpText2=document.getElementById("hpText2");
+
+let renderer,scene,camera,clock,started=false,over=false,time=60,timerInt;
+const keys={},effects=[];
+const Y={hp:100,mp:100,vy:0,onGround:true,cool:0,group:null};
+const A={hp:100,mp:100,vy:0,onGround:true,cool:0,group:null};
+Y.parts={}; A.parts={};
+Y.anim="idle"; A.anim="idle";
+Y.animT=0; A.animT=0;
+Y.hitLock=0; A.hitLock=0;
+let roundOver=false;
+
+
+let shakeTime=0, shakePower=0, slowMo=1, zoomTarget=45;
+
+function triggerShake(power=.35,duration=.28){
+  shakePower=Math.max(shakePower,power);
+  shakeTime=Math.max(shakeTime,duration);
+}
+function flash(){
+  cineFlash.classList.add("on");
+  setTimeout(()=>cineFlash.classList.remove("on"),120);
+}
+function cinematicSlow(duration=500,factor=.35){
+  slowMo=factor;
+  setTimeout(()=>slowMo=1,duration);
+}
+function cinematicZoom(fov=32,duration=650){
+  zoomTarget=fov;
+  setTimeout(()=>zoomTarget=45,duration);
+}
+
+function chromaFlash(duration=180){
+  chromatic.classList.add("on");
+  setTimeout(()=>chromatic.classList.remove("on"),duration);
+}
+function showUltTitle(label,color="#ffffff"){
+  ultTitle.textContent=label;
+  ultTitle.style.color=color;
+  ultTitle.classList.remove("show");
+  void ultTitle.offsetWidth;
+  ultTitle.classList.add("show");
+}
+function temporaryLight(position,color,intensity=24,life=.35){
+  const l=new THREE.PointLight(color,intensity,8);
+  l.position.copy(position).add(new THREE.Vector3(0,2,0));
+  scene.add(l);
+  effects.push({
+    obj:l,life,
+    updateFn:(dt,o)=>{
+      o.obj.intensity=Math.max(0,o.obj.intensity-dt*intensity/life);
+    },
+    isLight:true
+  });
+}
+function shockSphere(position,color=0xffffff,start=.4,end=3.4,life=.5){
+  const s=mesh(
+    new THREE.SphereGeometry(1,24,16),
+    new THREE.MeshBasicMaterial({color,wireframe:true,transparent:true,opacity:.7})
+  );
+  s.position.copy(position).add(new THREE.Vector3(0,1.2,0));
+  s.scale.setScalar(start);
+  addEffect(s,life,(dt,o)=>{
+    const grow=(end-start)/life;
+    o.obj.scale.addScalar(grow*dt);
+    o.obj.material.opacity=Math.max(0,o.obj.material.opacity-dt*(.7/life));
+  });
+}
+
+function impactRing(position,color=0xffffff,size=1.0){
+  const ring=mesh(
+    new THREE.RingGeometry(.35,.5,40),
+    new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9,side:THREE.DoubleSide})
+  );
+  ring.rotation.x=-Math.PI/2;
+  ring.position.copy(position);
+  ring.position.y=.06;
+  ring.scale.setScalar(size);
+  addEffect(ring,.55,(dt,o)=>{
+    o.obj.scale.addScalar(dt*5);
+    o.obj.material.opacity=Math.max(0,o.obj.material.opacity-dt*1.8);
+  });
+}
+
+
+function mat(color,rough=.48,metal=.1,emissive=0x000000,ei=0){
+  return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,emissive,emissiveIntensity:ei});
+}
+function mesh(geo,material){const m=new THREE.Mesh(geo,material);m.castShadow=true;m.receiveShadow=true;return m}
+
+function eye(color=0x202020){
+  const g=new THREE.Group();
+  const white=mesh(new THREE.SphereGeometry(.055,20,14),mat(0xffffff,.3)); white.scale.set(1.25,.85,.55);
+  const pupil=mesh(new THREE.SphereGeometry(.024,16,10),mat(color,.2)); pupil.position.z=.045;
+  g.add(white,pupil); return g;
+}
+
+function createYasuo(){
+  const g=new THREE.Group();
+  const skin=mat(0xd6a17a,.55), hair=mat(0x182431,.7), blue=mat(0x294f70,.45,.08);
+  const blue2=mat(0x557f99,.34,.22), steel=mat(0xcbdce8,.14,.85), red=mat(0x873943,.58), leather=mat(0x4b3326,.72);
+
+  const hips=new THREE.Group(); hips.position.y=1.05; g.add(hips);
+  const torso=mesh(new THREE.CapsuleGeometry(.5,1.0,16,30),blue);torso.position.y=.72;hips.add(torso);
+
+  const sash=mesh(new THREE.TorusGeometry(.53,.09,14,38),red);sash.position.y=.2;sash.rotation.x=Math.PI/2;hips.add(sash);
+  const cloth=mesh(new THREE.BoxGeometry(.33,.95,.08),red);cloth.position.set(.4,-.25,.08);cloth.rotation.z=-.2;hips.add(cloth);
+
+  const neck=new THREE.Group(); neck.position.set(0,1.48,0); hips.add(neck);
+  const head=mesh(new THREE.SphereGeometry(.42,40,28),skin);head.scale.set(.9,1.05,.9);head.position.y=.38;neck.add(head);
+  const hairCap=mesh(new THREE.SphereGeometry(.44,36,24,0,Math.PI*2,0,Math.PI*.66),hair);hairCap.position.y=.54;neck.add(hairCap);
+
+  for(let i=0;i<5;i++){
+    const sp=mesh(new THREE.ConeGeometry(.11,.55,14),hair);
+    sp.position.set(-.26+i*.13,.78,-.03);
+    sp.rotation.z=(-.35+i*.16);
+    neck.add(sp);
+  }
+
+  const ponyPivot=new THREE.Group(); ponyPivot.position.set(-.25,.73,-.15); neck.add(ponyPivot);
+  const pony=mesh(new THREE.CapsuleGeometry(.09,.85,10,20),hair);pony.position.set(-.42,0,0);pony.rotation.z=1.05;ponyPivot.add(pony);
+
+  const e1=eye(0x263846);e1.position.set(-.14,.45,.365);neck.add(e1);
+  const e2=eye(0x263846);e2.position.set(.14,.45,.365);neck.add(e2);
+
+  function leg(sx){
+    const pivot=new THREE.Group();pivot.position.set(.23*sx,-.12,0);hips.add(pivot);
+    const upper=mesh(new THREE.CapsuleGeometry(.16,.62,10,20),mat(0x273646,.65));upper.position.y=-.35;pivot.add(upper);
+    const lowerPivot=new THREE.Group();lowerPivot.position.y=-.75;pivot.add(lowerPivot);
+    const lower=mesh(new THREE.CapsuleGeometry(.14,.52,10,20),mat(0x1e2b38,.66));lower.position.y=-.28;lowerPivot.add(lower);
+    const boot=mesh(new THREE.BoxGeometry(.34,.24,.52),mat(0x111820,.8));boot.position.set(0,-.65,.12);lowerPivot.add(boot);
+    return {pivot,lowerPivot};
+  }
+  const legL=leg(-1), legR=leg(1);
+
+  function arm(sx){
+    const shoulder=new THREE.Group();shoulder.position.set(.54*sx,1.02,0);hips.add(shoulder);
+    const armor=mesh(new THREE.SphereGeometry(.28,26,18),blue2);armor.scale.set(1.2,.7,1);shoulder.add(armor);
+    const upper=mesh(new THREE.CapsuleGeometry(.12,.52,10,20),skin);upper.position.y=-.38;shoulder.add(upper);
+    const elbow=new THREE.Group();elbow.position.y=-.78;shoulder.add(elbow);
+    const lower=mesh(new THREE.CapsuleGeometry(.11,.46,10,18),skin);lower.position.y=-.25;elbow.add(lower);
+    const glove=mesh(new THREE.CapsuleGeometry(.13,.22,8,16),leather);glove.position.y=-.55;elbow.add(glove);
+    return {shoulder,elbow};
+  }
+  const armL=arm(-1), armR=arm(1);
+
+  const swordPivot=new THREE.Group();swordPivot.position.set(0,-.53,.02);armR.elbow.add(swordPivot);
+  const handle=mesh(new THREE.CylinderGeometry(.055,.055,.65,16),leather);handle.rotation.z=-.75;swordPivot.add(handle);
+  const guard=mesh(new THREE.BoxGeometry(.42,.08,.15),mat(0xb08a47,.25,.6));guard.position.set(.2,.18,0);guard.rotation.z=-.75;swordPivot.add(guard);
+  const blade=mesh(new THREE.BoxGeometry(.11,2.05,.055),steel);blade.position.set(.62,.65,0);blade.rotation.z=-.75;swordPivot.add(blade);
+  const glow=mesh(new THREE.BoxGeometry(.025,1.9,.02),mat(0xa8eeff,.15,.5,0x55ccee,1.2));glow.position.set(.66,.65,.03);glow.rotation.z=-.75;swordPivot.add(glow);
+
+  Y.parts={hips,neck,ponyPivot,legL,legR,armL,armR,swordPivot};
+  return g;
+}
+
+function createAhri(){
+  const g=new THREE.Group();
+  const skin=mat(0xe0aa87,.52), hair=mat(0x2c2038,.66), pink=mat(0x8e3b66,.45,.08);
+  const pink2=mat(0xd35d98,.35,.18), white=mat(0xf1e8f5,.42), tailMat=mat(0xe8d8fa,.34,.05);
+
+  const hips=new THREE.Group();hips.position.y=1.05;g.add(hips);
+  const torso=mesh(new THREE.CapsuleGeometry(.48,1.0,16,30),pink);torso.position.y=.72;hips.add(torso);
+  const front=mesh(new THREE.BoxGeometry(.54,.7,.12),white);front.position.set(0,.8,.45);front.rotation.x=-.08;hips.add(front);
+  const skirt=mesh(new THREE.ConeGeometry(.62,.7,32,1,true),pink2);skirt.position.y=.12;hips.add(skirt);
+
+  const neck=new THREE.Group();neck.position.set(0,1.48,0);hips.add(neck);
+  const head=mesh(new THREE.SphereGeometry(.42,40,28),skin);head.scale.set(.9,1.05,.9);head.position.y=.38;neck.add(head);
+  const hairCap=mesh(new THREE.SphereGeometry(.45,36,24,0,Math.PI*2,0,Math.PI*.7),hair);hairCap.position.y=.54;neck.add(hairCap);
+
+  for(const sx of [-1,1]){
+    const ear=mesh(new THREE.ConeGeometry(.17,.5,18),hair);ear.position.set(.25*sx,.85,0);ear.rotation.z=-.18*sx;neck.add(ear);
+    const inner=mesh(new THREE.ConeGeometry(.09,.31,16),mat(0xd96fa8,.42));inner.position.set(.25*sx,.84,.05);inner.rotation.z=-.18*sx;neck.add(inner);
+  }
+  const e1=eye(0x6b3b6f);e1.position.set(-.14,.45,.365);neck.add(e1);
+  const e2=eye(0x6b3b6f);e2.position.set(.14,.45,.365);neck.add(e2);
+
+  function leg(sx){
+    const pivot=new THREE.Group();pivot.position.set(.22*sx,-.12,0);hips.add(pivot);
+    const upper=mesh(new THREE.CapsuleGeometry(.15,.62,10,20),mat(0x542941,.62));upper.position.y=-.35;pivot.add(upper);
+    const lowerPivot=new THREE.Group();lowerPivot.position.y=-.75;pivot.add(lowerPivot);
+    const lower=mesh(new THREE.CapsuleGeometry(.13,.5,10,18),mat(0x472238,.64));lower.position.y=-.27;lowerPivot.add(lower);
+    const boot=mesh(new THREE.BoxGeometry(.33,.23,.48),mat(0x241624,.75));boot.position.set(0,-.63,.1);lowerPivot.add(boot);
+    return {pivot,lowerPivot};
+  }
+  const legL=leg(-1), legR=leg(1);
+
+  function arm(sx){
+    const shoulder=new THREE.Group();shoulder.position.set(.54*sx,1.0,0);hips.add(shoulder);
+    const sleeve=mesh(new THREE.CapsuleGeometry(.14,.28,10,18),pink2);sleeve.position.y=-.1;shoulder.add(sleeve);
+    const upper=mesh(new THREE.CapsuleGeometry(.115,.48,10,20),skin);upper.position.y=-.38;shoulder.add(upper);
+    const elbow=new THREE.Group();elbow.position.y=-.73;shoulder.add(elbow);
+    const lower=mesh(new THREE.CapsuleGeometry(.105,.42,10,18),skin);lower.position.y=-.23;elbow.add(lower);
+    return {shoulder,elbow};
+  }
+  const armL=arm(-1), armR=arm(1);
+
+  const orbPivot=new THREE.Group();orbPivot.position.set(0,-.48,.08);armR.elbow.add(orbPivot);
+  const orb=mesh(new THREE.SphereGeometry(.22,28,20),mat(0xf1b3ff,.18,.05,0xb24ee9,1.8));orbPivot.add(orb);
+  const halo=mesh(new THREE.TorusGeometry(.3,.025,10,36),new THREE.MeshBasicMaterial({color:0xffa6e8,transparent:true,opacity:.8}));
+  halo.rotation.x=Math.PI/2;orbPivot.add(halo);
+
+  const tails=new THREE.Group();tails.position.set(-.35,.1,-.15);hips.add(tails);
+  const tailPivots=[];
+  for(let i=0;i<9;i++){
+    const pivot=new THREE.Group();
+    pivot.position.z=(i-4)*.12;
+    pivot.rotation.z=1.0+(i-4)*.055;
+    pivot.rotation.x=(i-4)*.07;
+    const seg1=mesh(new THREE.CapsuleGeometry(.1,.7,10,20),tailMat);seg1.position.y=.35;pivot.add(seg1);
+    const seg2=mesh(new THREE.CapsuleGeometry(.085,.6,10,18),tailMat);seg2.position.y=.92;seg2.rotation.z=.3;pivot.add(seg2);
+    tails.add(pivot);tailPivots.push(pivot);
+  }
+
+  A.parts={hips,neck,legL,legR,armL,armR,orbPivot,tails,tailPivots};
+  return g;
+}
+
+function init(){
+  renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio*2.5,3));
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.3;
+
+  scene=new THREE.Scene();scene.background=new THREE.Color(0x0a1626);scene.fog=new THREE.Fog(0x0d1727,34,72);
+  camera=new THREE.PerspectiveCamera(45,1,.1,100);camera.position.set(0,6.5,16);camera.lookAt(0,1.8,0);
+
+  scene.add(new THREE.HemisphereLight(0xe8f2ff,0x263b25,3.5));
+  const key=new THREE.DirectionalLight(0xfff4df,6.0);key.position.set(-6,12,8);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);
+  const blueFill=new THREE.DirectionalLight(0x63d7ff,3.3);blueFill.position.set(-12,6,-8);scene.add(blueFill);
+  const pinkFill=new THREE.DirectionalLight(0xff79cc,3.0);pinkFill.position.set(12,6,-6);scene.add(pinkFill);
+
+  scene.add(new THREE.PointLight(0x66dfff,28,15));scene.children.at(-1).position.set(-5,5,-3);
+  scene.add(new THREE.PointLight(0xff79cf,26,15));scene.children.at(-1).position.set(5,5,-3);
+
+  const floor=mesh(new THREE.PlaneGeometry(76,28),mat(0x1d3a2d,.92));floor.rotation.x=-Math.PI/2;scene.add(floor);
+
+  // 강빛이 흐르는 중앙 라인
+  const river=mesh(
+    new THREE.PlaneGeometry(72,3.2),
+    new THREE.MeshStandardMaterial({
+      color:0x2c7286,roughness:.25,metalness:.05,
+      emissive:0x123f50,emissiveIntensity:.7,
+      transparent:true,opacity:.8
+    })
+  );
+  river.rotation.x=-Math.PI/2;river.position.y=.025;scene.add(river);
+
+  // 룬 바닥 문양
+  for(let x=-30;x<=30;x+=6){
+    const rune=new THREE.Mesh(
+      new THREE.RingGeometry(.65,.78,6),
+      new THREE.MeshBasicMaterial({color:0x7fdcff,transparent:true,opacity:.45,side:THREE.DoubleSide})
+    );
+    rune.rotation.x=-Math.PI/2;
+    rune.rotation.z=Math.PI/6;
+    rune.position.set(x,.04,(x/6)%2===0?2.2:-2.2);
+    scene.add(rune);
+  }
+  const lane=mesh(new THREE.PlaneGeometry(72,12),mat(0x4d5a43,.76));lane.rotation.x=-Math.PI/2;lane.position.y=.012;scene.add(lane);
+
+  
+  // 포탑형 구조물과 마법 수정
+  for(const sx of [-1,1]){
+    for(const x of [-26,-12,12,26]){
+      const tower=new THREE.Group();
+      const base=mesh(new THREE.CylinderGeometry(.7,1.05,1.1,10),mat(0x4a5462,.65,.15));
+      base.position.y=.55;tower.add(base);
+      const shaft=mesh(new THREE.CylinderGeometry(.42,.55,2.8,10),mat(0x5d6876,.58,.2));
+      shaft.position.y=2.45;tower.add(shaft);
+      const crystal=mesh(
+        new THREE.OctahedronGeometry(.5,0),
+        mat(sx<0?0x67d9ff:0xff7ac9,.18,.1,sx<0?0x2ca7d8:0xcf3b88,1.8)
+      );
+      crystal.position.y=4.1;tower.add(crystal);
+      tower.position.set(x,0,sx*10.3);scene.add(tower);
+    }
+  }
+
+  // 수풀 덩어리
+  for(let x=-30;x<=30;x+=5){
+    for(const z of [-8.6,8.6]){
+      for(let i=0;i<4;i++){
+        const bush=mesh(new THREE.SphereGeometry(.55+Math.random()*.2,12,8),mat(0x204f33,.92));
+        bush.scale.set(1.2,.6,1);
+        bush.position.set(x+(Math.random()-.5)*1.2,.36,z+(Math.random()-.5)*.9);
+        scene.add(bush);
+      }
+    }
+  }
+
+  // 미니언형 장식
+  for(const side of [-1,1]){
+    for(let i=0;i<4;i++){
+      const m=new THREE.Group();
+      const body=mesh(new THREE.SphereGeometry(.26,14,10),mat(side<0?0x4c8ab4:0xb65372,.55));
+      body.position.y=.4;m.add(body);
+      const helm=mesh(new THREE.ConeGeometry(.22,.3,6),mat(0xd2d7df,.35,.35));
+      helm.position.y=.72;m.add(helm);
+      m.position.set(side*(-8-i*2.2),0,side*5.2);
+      m.scale.setScalar(.9);
+      scene.add(m);
+    }
+  }
+
+  // 초대형 결투장 경계와 반복 구조물
+  for(let x=-34;x<=34;x+=6){
+    const leftTorch=mesh(new THREE.CylinderGeometry(.18,.28,2.7,12),mat(0x4a5361,.68,.12));
+    leftTorch.position.set(x,1.35,-12.2);scene.add(leftTorch);
+    const rightTorch=leftTorch.clone();rightTorch.position.z=12.2;scene.add(rightTorch);
+
+    const flame1=mesh(
+      new THREE.SphereGeometry(.22,16,12),
+      mat(0x78dcff,.2,.05,0x43bde8,1.5)
+    );
+    flame1.position.set(x,2.85,-12.2);scene.add(flame1);
+    const flame2=flame1.clone();flame2.position.z=12.2;scene.add(flame2);
+  }
+
+  for(let x=-30;x<=30;x+=10){
+    const stone=mesh(new THREE.BoxGeometry(2.4,.35,2.4),mat(0x56635f,.85));
+    stone.position.set(x,.18,-8.8);stone.rotation.y=.25;scene.add(stone);
+    const stone2=stone.clone();stone2.position.z=8.8;stone2.rotation.y=-.2;scene.add(stone2);
+  }
+
+
+  Y.group=createYasuo();Y.group.position.set(-10,0,0);Y.group.scale.setScalar(1.62);scene.add(Y.group);
+  A.group=createAhri();A.group.position.set(10,0,0);A.group.scale.setScalar(1.62);scene.add(A.group);
+  const yShadow=mesh(new THREE.CircleGeometry(.95,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.34,depthWrite:false}));
+  yShadow.rotation.x=-Math.PI/2;yShadow.position.y=.025;yShadow.name="yShadow";scene.add(yShadow);
+  const aShadow=yShadow.clone();aShadow.name="aShadow";scene.add(aShadow);
+
+  
+  // 공중 마력 입자
+  const ambientGeo=new THREE.BufferGeometry();
+  const ambientCount=280;
+  const arr=new Float32Array(ambientCount*3);
+  for(let i=0;i<ambientCount;i++){
+    arr[i*3]=(Math.random()-.5)*72;
+    arr[i*3+1]=.5+Math.random()*7;
+    arr[i*3+2]=(Math.random()-.5)*24;
+  }
+  ambientGeo.setAttribute("position",new THREE.BufferAttribute(arr,3));
+  const ambientPts=new THREE.Points(
+    ambientGeo,
+    new THREE.PointsMaterial({color:0x8ecfff,size:.055,transparent:true,opacity:.42})
+  );
+  ambientPts.name="ambientPts";
+  scene.add(ambientPts);
+
+  clock=new THREE.Clock();resize();
+}
+function resize(){const w=wrap.clientWidth,h=wrap.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+window.addEventListener("resize",resize);
+
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+
+/* 핵심 수정: 세로(Y) 높이는 공격 판정에서 제외 */
+function groundDistance(a,b){
+  const dx=a.group.position.x-b.group.position.x;
+  const dz=a.group.position.z-b.group.position.z;
+  return Math.hypot(dx,dz);
+}
+function hitTest(a,b,range){
+  const gd=groundDistance(a,b);
+  const heightDiff=Math.abs(a.group.position.y-b.group.position.y);
+  return gd<=range && heightDiff<=2.4;
+}
+function facingTarget(a,b,maxAngle=Math.PI*.62){
+  const forward=new THREE.Vector3(0,0,1).applyQuaternion(a.group.quaternion);
+  forward.y=0;forward.normalize();
+  const toTarget=b.group.position.clone().sub(a.group.position);
+  toTarget.y=0;
+  if(toTarget.lengthSq()<.0001)return true;
+  toTarget.normalize();
+  return forward.angleTo(toTarget)<=maxAngle;
+}
+function faceEachOther(){
+  const d=A.group.position.clone().sub(Y.group.position);
+  Y.group.rotation.y=Math.atan2(d.x,d.z);A.group.rotation.y=Math.atan2(-d.x,-d.z);
+}
+function updateHud(){
+  hp1.style.width=Y.hp+"%";hp2.style.width=A.hp+"%";mp1.style.width=Y.mp+"%";mp2.style.width=A.mp+"%";
+  hpText1.textContent=`${Math.ceil(Y.hp)} / 100`;hpText2.textContent=`${Math.ceil(A.hp)} / 100`;
+}
+function showDamage(target,dmg){
+  const pos=target.group.position.clone();pos.y+=3.2;
+  const projected=pos.project(camera);
+  const rect=wrap.getBoundingClientRect();
+  const x=(projected.x*.5+.5)*rect.width;
+  const y=(-projected.y*.5+.5)*rect.height;
+  const el=document.createElement("div");el.className="damage";el.textContent="-"+Math.round(dmg);
+  el.style.left=x+"px";el.style.top=y+"px";wrap.appendChild(el);
+  setTimeout(()=>el.remove(),800);
+}
+function damage(target,dmg){
+  if(over||roundOver)return;
+  target.hp=clamp(target.hp-dmg,0,100);
+  target.hitLock=Math.max(target.hitLock,dmg>=25?.22:.11);
+  updateHud();showDamage(target,dmg);
+  target.group.scale.set(1.78,1.42,1.78);
+  setTimeout(()=>target.group.scale.setScalar(1.62),110);
+  triggerShake(dmg>=25?.9:dmg>=15?.58:.32,dmg>=25?.5:.3);
+  flash();chromaFlash(dmg>=25?220:120);
+  impactRing(target.group.position.clone(),target===Y?0xff6ea8:0x76e6ff,dmg>=25?1.45:1.0);burstParticles(target.group.position.clone(),target===Y?0xff78c8:0x76e6ff,dmg>=25?42:24,dmg>=25?6.5:4.4);shockSphere(target.group.position.clone(),target===Y?0xff72c8:0x72e8ff,.35,dmg>=25?4.6:3.2,dmg>=25?.65:.45);temporaryLight(target.group.position.clone(),target===Y?0xff5db9:0x52dcff,dmg>=25?42:24,dmg>=25?.5:.3);
+  if(target.hp<=0){over=true;clearInterval(timerInt);msg.textContent=Y.hp>A.hp?"🏆 야스오 승리!":"🏆 아리 승리!"}
+}
+function jump(p,power=8.7){if(!p.onGround)return;p.vy=power;p.onGround=false}
+function melee(att,target,name){
+  if(att.cool>0||over||roundOver)return;
+  att.cool=.3;msg.textContent=name;
+  att.group.rotation.z=.12;
+  setTimeout(()=>att.group.rotation.z=0,150);
+  if(hitTest(att,target,2.9) && facingTarget(att,target)) damage(target,11);
+  else msg.textContent=name+" · 빗나감";
+}
+
+function burstParticles(position,color,count=18,speed=3.5){
+  const adaptiveCount=Math.max(8,Math.round(count*(window.devicePixelRatio>2?0.72:1)));
+  for(let i=0;i<adaptiveCount;i++){
+    const p=mesh(
+      new THREE.SphereGeometry(.06+Math.random()*.05,8,6),
+      new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95})
+    );
+    p.position.copy(position).add(new THREE.Vector3((Math.random()-.5)*.5,1+Math.random()*.8,(Math.random()-.5)*.5));
+    const vel=new THREE.Vector3(
+      (Math.random()-.5)*speed,
+      Math.random()*speed,
+      (Math.random()-.5)*speed
+    );
+    addEffect(p,.7+Math.random()*.35,(dt,o)=>{
+      o.obj.position.addScaledVector(vel,dt);
+      vel.y-=4.5*dt;
+      o.obj.material.opacity=Math.max(0,o.obj.material.opacity-dt*1.3);
+      o.obj.scale.multiplyScalar(.992);
+    });
+  }
+}
+function arcTrail(from,to,color){
+  const pts=[];
+  for(let i=0;i<10;i++){
+    const t=i/9;
+    const p=from.clone().lerp(to,t);
+    p.y+=Math.sin(t*Math.PI)*1.1;
+    pts.push(p);
+  }
+  const geo=new THREE.BufferGeometry().setFromPoints(pts);
+  const line=new THREE.Line(
+    geo,
+    new THREE.LineBasicMaterial({color,transparent:true,opacity:.85})
+  );
+  addEffect(line,.35,(dt,o)=>o.obj.material.opacity=Math.max(0,o.obj.material.opacity-dt*2.8));
+}
+
+function addEffect(obj,life,updateFn){scene.add(obj);effects.push({obj,life,updateFn})}
+
+function yasuoQ(){
+  if(Y.mp<20||Y.cool>0)return;Y.mp-=20;Y.cool=.5;updateHud();msg.textContent="🌪️ 야스오: 강철 폭풍!";triggerShake(.18,.16);temporaryLight(Y.group.position.clone(),0x61dfff,20,.25);
+  const e=mesh(new THREE.TorusGeometry(.82,.11,14,64,Math.PI*1.72),new THREE.MeshBasicMaterial({color:0x9af2ff,transparent:true,opacity:.96}));
+  const dir=A.group.position.clone().sub(Y.group.position);dir.y=0;dir.normalize();
+  e.position.copy(Y.group.position).add(new THREE.Vector3(0,1.5,0));e.rotation.x=Math.PI/2;
+  addEffect(e,1.4,(dt,o)=>{
+    o.obj.position.addScaledVector(dir,dt*10);o.obj.rotation.z+=dt*8;
+    const dx=o.obj.position.x-A.group.position.x, dz=o.obj.position.z-A.group.position.z;
+    if(Math.hypot(dx,dz)<1.35){damage(A,17);o.life=0}
+  });
+}
+function yasuoE(){
+  if(Y.mp<25||Y.cool>0)return;Y.mp-=25;Y.cool=.55;updateHud();msg.textContent="💨 야스오: 질풍검!";triggerShake(.24,.2);temporaryLight(Y.group.position.clone(),0x6ee8ff,24,.22);
+  const dir=A.group.position.clone().sub(Y.group.position);dir.y=0;dir.normalize();
+  const dashFrom=Y.group.position.clone();Y.group.position.addScaledVector(dir,3.0);arcTrail(dashFrom,Y.group.position.clone().add(new THREE.Vector3(0,1.2,0)),0x6ee8ff);
+  if(hitTest(Y,A,2.25))damage(A,14);
+}
+function yasuoR(){
+  if(Y.mp<60||Y.cool>0)return;Y.mp-=60;Y.cool=1;updateHud();msg.textContent="⚡ 야스오: 최후의 숨결!";showUltTitle("최후의 숨결","#8eefff");cinematicSlow(780,.2);cinematicZoom(26,900);triggerShake(.75,.55);chromaFlash(280);temporaryLight(A.group.position.clone(),0x79e8ff,55,.65);shockSphere(A.group.position.clone(),0x7de8ff,.5,5.5,.75);
+  jump(Y,10.5);
+  const dir=A.group.position.clone().sub(Y.group.position);dir.y=0;dir.normalize();
+  Y.group.position.addScaledVector(dir,2.5);
+  const ring=mesh(new THREE.TorusGeometry(1.5,.13,14,60),new THREE.MeshBasicMaterial({color:0x9feeff,transparent:true,opacity:.9}));
+  ring.position.copy(A.group.position);ring.position.y=1.6;ring.rotation.x=Math.PI/2;
+  addEffect(ring,.7,(dt,o)=>{o.obj.scale.addScalar(dt*2);o.obj.material.opacity-=dt*1.3;o.obj.rotation.z+=dt*8});
+  burstParticles(A.group.position.clone(),0x8eeeff,56,7.2);setTimeout(()=>damage(A,31),260)
+}
+function ahriQ(){
+  if(A.mp<20||A.cool>0)return;A.mp-=20;A.cool=.5;updateHud();msg.textContent="🔮 아리: 현혹의 구슬!";
+  const orb=mesh(new THREE.SphereGeometry(.4,32,24),new THREE.MeshBasicMaterial({color:0xf6b0ff}));
+  const dir=Y.group.position.clone().sub(A.group.position);dir.y=0;dir.normalize();
+  orb.position.copy(A.group.position).add(new THREE.Vector3(0,1.6,0));
+  addEffect(orb,1.4,(dt,o)=>{
+    o.obj.position.addScaledVector(dir,dt*9);
+    const dx=o.obj.position.x-Y.group.position.x,dz=o.obj.position.z-Y.group.position.z;
+    if(Math.hypot(dx,dz)<1.35){damage(Y,17);o.life=0}
+  });
+}
+function ahriW(){
+  if(A.mp<25||A.cool>0)return;A.mp-=25;A.cool=.6;updateHud();msg.textContent="🦊 아리: 여우불!";triggerShake(.16,.16);temporaryLight(A.group.position.clone(),0xff7fda,20,.28);
+  for(let i=0;i<3;i++){
+    const f=mesh(new THREE.SphereGeometry(.23,20,14),new THREE.MeshBasicMaterial({color:0xff7bd3}));
+    f.position.copy(A.group.position).add(new THREE.Vector3(Math.cos(i*2.1)*.7,1.3+i*.25,Math.sin(i*2.1)*.7));
+    addEffect(f,1.1,(dt,o)=>{
+      const target=Y.group.position.clone().add(new THREE.Vector3(0,1.1,0));
+      const d=target.sub(o.obj.position).normalize();o.obj.position.addScaledVector(d,dt*6);
+      const dx=o.obj.position.x-Y.group.position.x,dz=o.obj.position.z-Y.group.position.z;
+      if(Math.hypot(dx,dz)<1.05){damage(Y,6);o.life=0}
+    });
+  }
+}
+function ahriR(){
+  if(A.mp<60||A.cool>0)return;A.mp-=60;A.cool=1;updateHud();msg.textContent="💖 아리: 혼령 질주!";showUltTitle("혼령 질주","#ff84dc");cinematicSlow(720,.22);cinematicZoom(27,860);triggerShake(.65,.48);chromaFlash(260);temporaryLight(Y.group.position.clone(),0xff78d8,52,.62);shockSphere(Y.group.position.clone(),0xff7bd8,.5,5.0,.7);
+  jump(A,8.8);
+  const dir=Y.group.position.clone().sub(A.group.position);dir.y=0;dir.normalize();
+  const dashFrom=A.group.position.clone();A.group.position.addScaledVector(dir,3.4);arcTrail(dashFrom,A.group.position.clone().add(new THREE.Vector3(0,1.2,0)),0xff7bd8);
+  burstParticles(A.group.position.clone(),0xff85df,48,6.4);if(hitTest(A,Y,2.4))damage(Y,28);
+}
+
+
+function setAnim(p,name,duration=.35){
+  p.anim=name;p.animT=duration;
+}
+function animateCharacter(p,dt,isYasuo){
+  if(!p.parts||!p.parts.hips)return;
+  const t=performance.now()/1000;
+  const moving=isYasuo
+    ? (keys["a"]||keys["d"]||keys["w"]||keys["s"])
+    : (keys["arrowleft"]||keys["arrowright"]||keys["arrowup"]||keys["arrowdown"]);
+
+  p.animT=Math.max(0,p.animT-dt);
+  if(p.animT<=0 && p.anim!=="idle")p.anim="idle";
+
+  const walk=moving && p.onGround ? Math.sin(t*10) : 0;
+  const bob=moving && p.onGround ? Math.abs(Math.sin(t*10))*0.06 : 0;
+
+  p.parts.hips.position.y=1.05+bob+Math.sin(t*2.2)*.018;
+  p.parts.hips.rotation.z*=.78;
+  p.parts.hips.rotation.x*=.78;
+  p.parts.neck.rotation.z*=.82;
+  p.parts.neck.rotation.y=Math.sin(t*1.6)*.025;
+  p.parts.legL.pivot.rotation.x*=.7;
+  p.parts.legR.pivot.rotation.x*=.7;
+  p.parts.armL.shoulder.rotation.x*=.72;
+  p.parts.armR.shoulder.rotation.x*=.72;
+  p.parts.armL.shoulder.rotation.z*=.75;
+  p.parts.armR.shoulder.rotation.z*=.75;
+
+  if(moving && p.onGround){
+    p.parts.legL.pivot.rotation.x=walk*.55;
+    p.parts.legR.pivot.rotation.x=-walk*.55;
+    p.parts.armL.shoulder.rotation.x=-walk*.42;
+    p.parts.armR.shoulder.rotation.x=walk*.42;
+    p.parts.hips.rotation.y=Math.sin(t*10)*.05;
+  }
+
+  if(!p.onGround){
+    p.parts.legL.pivot.rotation.x=-.35;
+    p.parts.legR.pivot.rotation.x=.45;
+    p.parts.armL.shoulder.rotation.x=-.25;
+    p.parts.armR.shoulder.rotation.x=-.15;
+    p.parts.hips.rotation.x=-.08;
+  }
+
+  if(isYasuo && p.parts.ponyPivot){
+    p.parts.ponyPivot.rotation.y=Math.sin(t*7)*.2;
+    p.parts.ponyPivot.rotation.z=.08+Math.sin(t*5)*.12;
+  }
+  if(!isYasuo && p.parts.tailPivots){
+    p.parts.tailPivots.forEach((tp,i)=>{
+      tp.rotation.y=Math.sin(t*3+i*.65)*.22;
+      tp.rotation.z=1.0+(i-4)*.055+Math.sin(t*2.2+i*.4)*.08;
+    });
+  }
+
+  if(p.anim==="attack"){
+    const k=Math.sin(Math.min(1,p.animT/.28)*Math.PI);
+    p.parts.armR.shoulder.rotation.z=isYasuo?(-1.35*k):(-.8*k);
+    p.parts.armR.shoulder.rotation.x=-1.05*k;
+    p.parts.hips.rotation.y=(isYasuo?.28:.18)*k;
+  }
+  if(p.anim==="q"){
+    const k=Math.sin(Math.min(1,p.animT/.4)*Math.PI);
+    p.parts.armR.shoulder.rotation.x=-1.4*k;
+    p.parts.armR.shoulder.rotation.z=-.75*k;
+    p.parts.hips.rotation.y=.25*k;
+  }
+  if(p.anim==="dash"){
+    p.parts.hips.rotation.x=-.48;
+    p.parts.armL.shoulder.rotation.x=.7;
+    p.parts.armR.shoulder.rotation.x=-.6;
+    p.parts.legL.pivot.rotation.x=.65;
+    p.parts.legR.pivot.rotation.x=-.7;
+  }
+  if(p.anim==="ult"){
+    p.parts.hips.rotation.x=-.62;
+    p.parts.armR.shoulder.rotation.x=-1.2;
+    p.parts.armR.shoulder.rotation.z=-.9;
+    p.parts.armL.shoulder.rotation.x=.55;
+    p.parts.legL.pivot.rotation.x=-.7;
+    p.parts.legR.pivot.rotation.x=.8;
+  }
+}
+
+document.addEventListener("keydown",e=>{
+  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))e.preventDefault();
+  if(!started||over)return;const k=e.key.toLowerCase();keys[k]=true;
+  if(k==="t"){e.preventDefault();jump(Y)}if(e.code==="Numpad0"){e.preventDefault();jump(A)}
+  if(k==="f"){setAnim(Y,"attack",.28);melee(Y,A,"⚔️ 야스오 기본 검격!");}
+  if(k==="g"){setAnim(Y,"q",.42);yasuoQ();}if(k==="h"){setAnim(Y,"dash",.35);yasuoE();}if(k==="r"){setAnim(Y,"ult",.8);yasuoR();}
+  if(e.code==="Numpad1"){setAnim(A,"attack",.3);melee(A,Y,"✨ 아리 기본 마력 공격!");}
+  if(e.code==="Numpad2"){setAnim(A,"q",.44);ahriQ();}if(e.code==="Numpad3"){setAnim(A,"q",.48);ahriW();}if(e.code==="NumpadEnter"){setAnim(A,"ult",.8);ahriR()}
+});
+document.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+
+function physics(p,dt){
+  if(!p.onGround){
+    const wasFalling=p.vy<0;
+    p.vy-=20*dt;
+    p.group.position.y+=p.vy*dt;
+    if(p.group.position.y<=0){
+      p.group.position.y=0;
+      if(wasFalling){
+        triggerShake(.18,.18);
+        impactRing(p.group.position.clone(),p===Y?0x78eaff:0xff8bd0,.8);
+      }
+      p.vy=0;p.onGround=true;
+    }
+  }
+}
+function movement(dt){
+  const speed=5.0;
+  if(keys["a"])Y.group.position.x-=speed*dt;if(keys["d"])Y.group.position.x+=speed*dt;
+  if(keys["w"])Y.group.position.z-=speed*dt;if(keys["s"])Y.group.position.z+=speed*dt;
+  if(keys["arrowleft"])A.group.position.x-=speed*dt;if(keys["arrowright"])A.group.position.x+=speed*dt;
+  if(keys["arrowup"])A.group.position.z-=speed*dt;if(keys["arrowdown"])A.group.position.z+=speed*dt;
+  for(const p of [Y,A]){
+    p.group.position.x=clamp(p.group.position.x,-33,33);
+    p.group.position.z=clamp(p.group.position.z,-10,10);
+  }
+
+  // 캐릭터가 서로 완전히 겹치지 않도록 밀어냄
+  const delta=A.group.position.clone().sub(Y.group.position);
+  delta.y=0;
+  const d=delta.length();
+  const minGap=1.45;
+  if(d>0.001 && d<minGap){
+    const push=(minGap-d)*.5;
+    delta.normalize();
+    Y.group.position.addScaledVector(delta,-push);
+    A.group.position.addScaledVector(delta,push);
+  }
+}
+function animate(){
+  requestAnimationFrame(animate);
+  const rawDt=Math.min(clock.getDelta(),.033);
+  const dt=rawDt*slowMo;
+  if(started&&!over){
+    movement(dt);physics(Y,dt);physics(A,dt);
+    Y.mp=clamp(Y.mp+5*dt,0,100);A.mp=clamp(A.mp+5*dt,0,100);
+    Y.cool=Math.max(0,Y.cool-dt);A.cool=Math.max(0,A.cool-dt);
+    Y.hitLock=Math.max(0,Y.hitLock-dt);A.hitLock=Math.max(0,A.hitLock-dt);
+    faceEachOther();animateCharacter(Y,dt,true);animateCharacter(A,dt,false);updateHud()
+  }
+  for(let i=effects.length-1;i>=0;i--){
+    const ef=effects[i];ef.life-=dt;if(ef.updateFn)ef.updateFn(dt,ef);
+    if(ef.life<=0){scene.remove(ef.obj);effects.splice(i,1)}
+  }
+  const mid=Y.group.position.clone().lerp(A.group.position,.5);
+  const separation=Math.hypot(
+    Y.group.position.x-A.group.position.x,
+    Y.group.position.z-A.group.position.z
+  );
+
+  const normalFov=separation>30 ? 50 : separation>17 ? 45 : 36;
+  const desiredFov=(zoomTarget!==45)?zoomTarget:normalFov;
+  camera.fov+=(desiredFov-camera.fov)*.10;
+  camera.updateProjectionMatrix();
+
+  let sx=0,sy=0,sz=0;
+  if(shakeTime>0){
+    shakeTime-=rawDt;
+    sx=(Math.random()-.5)*shakePower;
+    sy=(Math.random()-.5)*shakePower*.7;
+    sz=(Math.random()-.5)*shakePower*.5;
+    shakePower*=.94;
+  }
+
+  const cameraDistance=11.2+Math.min(13,separation*.34);
+  const desiredY=5.7+Math.min(4.2,separation*.09);
+  const desiredX=mid.x;
+  const desiredZ=mid.z+cameraDistance;
+
+  camera.position.x+=(desiredX-camera.position.x)*.07;
+  camera.position.y+=(desiredY-camera.position.y)*.06;
+  camera.position.z+=(desiredZ-camera.position.z)*.07;
+
+  camera.position.x+=sx;
+  camera.position.y+=sy;
+  camera.position.z+=sz;
+
+  camera.lookAt(mid.x,1.8,mid.z);
+  const ambientPts=scene.getObjectByName("ambientPts");if(ambientPts)ambientPts.rotation.y+=rawDt*.015;
+  const yShadow=scene.getObjectByName("yShadow"),aShadow=scene.getObjectByName("aShadow");
+  if(yShadow){yShadow.position.x=Y.group.position.x;yShadow.position.z=Y.group.position.z;yShadow.scale.setScalar(1+Y.group.position.y*.08)}
+  if(aShadow){aShadow.position.x=A.group.position.x;aShadow.position.z=A.group.position.z;aShadow.scale.setScalar(1+A.group.position.y*.08)}
+  renderer.render(scene,camera)
+}
+function clearAllEffects(){
+  for(const ef of effects){
+    if(ef.obj && ef.obj.parent)ef.obj.parent.remove(ef.obj);
+  }
+  effects.length=0;
+  shakeTime=0;shakePower=0;slowMo=1;zoomTarget=45;
+  cineFlash.classList.remove("on");
+  chromatic.classList.remove("on");
+  ultTitle.classList.remove("show");
+  document.querySelectorAll(".damage").forEach(el=>el.remove());
+}
+
+function startGame(){
+  clearAllEffects();
+  Y.hp=A.hp=100;Y.mp=A.mp=100;Y.vy=A.vy=0;
+  Y.onGround=A.onGround=true;Y.cool=A.cool=0;
+  Y.hitLock=A.hitLock=0;Y.anim=A.anim="idle";Y.animT=A.animT=0;
+  roundOver=false;
+  Y.group.position.set(-10,0,0);A.group.position.set(10,0,0);
+  time=60;started=true;over=false;overlay.style.display="none";msg.textContent="⚔️ 전투 시작! 공격이 맞으면 체력이 줄어듭니다.";updateHud();
+  clearInterval(timerInt);timerEl.textContent=time;
+  timerInt=setInterval(()=>{time--;timerEl.textContent=time;if(time<=0){clearInterval(timerInt);over=true;msg.textContent=Y.hp===A.hp?"⏱️ 무승부!":Y.hp>A.hp?"🏆 야스오 승리!":"🏆 아리 승리!"}},1000)
+}
+startBtn.onclick=startGame;
+restartBtn.onclick=()=>{
+  started=false;over=false;roundOver=false;
+  clearInterval(timerInt);clearAllEffects();
+  overlay.style.display="flex";
+  time=60;timerEl.textContent=60;
+  msg.textContent="전투 시작 버튼을 눌러주세요.";
+};
+
+init();animate();
+</script>
+</body>
+</html>
